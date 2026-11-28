@@ -841,7 +841,7 @@ const getMyProducts = async (req, res) => {
 
 /*
 ====================================================
-PRODUITS POUR LA CARTE
+PRODUITS POUR LA CARTE AVEC PROMOTIONS
 ====================================================
 */
 
@@ -856,7 +856,11 @@ const getProductsForMap = async (req, res) => {
         createdAt: -1,
       });
 
-    const result = products
+    // Ajouter les promotions actives aux produits
+    const produitsAvecPromotions =
+      await ajouterPromotionAuProduit(products);
+
+    const result = produitsAvecPromotions
       .filter(
         (p) =>
           p.vendeur &&
@@ -875,9 +879,13 @@ const getProductsForMap = async (req, res) => {
         return {
           _id: p._id,
 
-          // Produit
+          // Informations du produit
           nom: p.nom,
           prix: p.prix,
+          prixActuel: p.prixActuel,
+
+          // Informations de promotion
+          promotion: p.promotion,
 
           // Type de vente
           typeVente: p.typeVente,
@@ -900,6 +908,7 @@ const getProductsForMap = async (req, res) => {
       });
 
     res.status(200).json(result);
+
   } catch (error) {
     console.error(
       "Erreur produits carte :",
@@ -912,12 +921,6 @@ const getProductsForMap = async (req, res) => {
   }
 };
 
-
-/*
-====================================================
-EXPORTS
-====================================================
-*/
 
 module.exports = {
 
