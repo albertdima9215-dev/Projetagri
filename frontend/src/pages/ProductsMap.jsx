@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   MapContainer,
@@ -117,26 +118,18 @@ function ProductsMap() {
           width: "100%",
         }}
       >
-        {/* =================================================
-            OPEN STREET MAP
-            ================================================= */}
+        {/* OPEN STREET MAP */}
 
         <TileLayer
           attribution="&copy; OpenStreetMap contributors"
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* =================================================
-            MARQUEURS
-            ================================================= */}
+        {/* MARQUEURS */}
 
         {products.map((product, index) => {
           const lat = parseFloat(product.latitude);
           const lng = parseFloat(product.longitude);
-
-          /* -----------------------------------------------
-             Éviter les coordonnées invalides
-             ----------------------------------------------- */
 
           if (
             Number.isNaN(lat) ||
@@ -145,19 +138,36 @@ function ProductsMap() {
             return null;
           }
 
-          /* -----------------------------------------------
-             Données formatées
-             ----------------------------------------------- */
+          /* DONNÉES FORMATÉES */
 
           const saleType = getSaleTypeLabel(product);
 
-          const priceLabel = getPrixLabel(product);
-
           const stockLabel = getStockLabel(product);
 
-          /* -----------------------------------------------
-             Composition du lot
-             ----------------------------------------------- */
+          /* GESTION DES PRIX */
+
+          const prixNormal = Number(product.prix || 0);
+
+          const prixActuel = Number(
+            product.prixActuel ?? product.prix ?? 0
+          );
+
+          const enPromotion =
+            product.promotion &&
+            prixActuel > 0 &&
+            prixActuel < prixNormal;
+
+          const prixNormalLabel = getPrixLabel({
+            ...product,
+            prix: prixNormal,
+          });
+
+          const prixPromotionLabel = getPrixLabel({
+            ...product,
+            prix: prixActuel,
+          });
+
+          /* COMPOSITION DU LOT */
 
           const lotQuantity = Number(
             product.quantiteParLot || 0
@@ -181,9 +191,7 @@ function ProductsMap() {
               ]}
               icon={customIcon}
             >
-              {/* =================================================
-                  NOM DU PRODUIT TOUJOURS VISIBLE
-                  ================================================= */}
+              {/* NOM DU PRODUIT */}
 
               <Tooltip
                 permanent
@@ -194,16 +202,12 @@ function ProductsMap() {
                 {product.nom}
               </Tooltip>
 
-              {/* =================================================
-                  POPUP
-                  ================================================= */}
+              {/* POPUP */}
 
               <Popup maxWidth={300}>
                 <div className="product-popup">
 
-                  {/* -------------------------------------------
-                      IMAGE
-                      ------------------------------------------- */}
+                  {/* IMAGE */}
 
                   <img
                     src={getProductImage(product)}
@@ -216,19 +220,13 @@ function ProductsMap() {
                     }}
                   />
 
-                  {/* -------------------------------------------
-                      INFORMATIONS
-                      ------------------------------------------- */}
-
                   <div className="popup-content">
 
-                    {/* Nom */}
+                    {/* NOM */}
 
-                    <h3>
-                      {product.nom}
-                    </h3>
+                    <h3>{product.nom}</h3>
 
-                    {/* Catégorie */}
+                    {/* CATÉGORIE */}
 
                     {product.categorie && (
                       <span className="popup-category">
@@ -236,57 +234,73 @@ function ProductsMap() {
                       </span>
                     )}
 
-                    {/* Type de vente */}
+                    {/* TYPE DE VENTE */}
 
                     {saleType && (
                       <p className="popup-info">
-                        <strong>
-                          Type de vente :
-                        </strong>{" "}
+                        <strong>Type de vente :</strong>{" "}
                         {saleType}
                       </p>
                     )}
 
-                    {/* Prix */}
+                    {/* PRIX ET PROMOTION */}
 
-                    <p className="popup-price">
-                      {priceLabel}
-                    </p>
+                    {enPromotion ? (
+                      <div className="popup-promotion">
 
-                    {/* Stock */}
+                        <span className="popup-promo-badge">
+                          EN PROMOTION
+                        </span>
+
+                        <p className="popup-price-old">
+                          {prixNormalLabel}
+                        </p>
+
+                        <p className="popup-price-promo">
+                          {prixPromotionLabel}
+                        </p>
+
+                        {product.promotion.reduction > 0 && (
+                          <span className="popup-reduction">
+                            -{product.promotion.reduction} %
+                          </span>
+                        )}
+
+                      </div>
+                    ) : (
+                      <p className="popup-price">
+                        {prixNormalLabel}
+                      </p>
+                    )}
+
+                    {/* STOCK */}
 
                     {stockLabel && (
                       <p className="popup-stock">
-                        <strong>
-                          Disponible :
-                        </strong>{" "}
+                        <strong>Disponible :</strong>{" "}
                         {stockLabel}
                       </p>
                     )}
 
-                    {/* Composition du lot */}
+                    {/* COMPOSITION DU LOT */}
 
                     {lotComposition && (
                       <p className="popup-info">
-                        <strong>
-                          Composition :
-                        </strong>{" "}
+                        <strong>Composition :</strong>{" "}
                         {lotComposition}
                       </p>
                     )}
 
-                    {/* Localisation */}
+                    {/* LOCALISATION */}
 
                     {product.localisation && (
                       <p className="popup-location">
-                        <strong>
-                          📍 Localisation :
-                        </strong>{" "}
+                        <strong>📍 Localisation :</strong>{" "}
                         {product.localisation}
                       </p>
                     )}
 
-                    {/* Bouton */}
+                    {/* BOUTON */}
 
                     <Link
                       to={`/products/${product._id}`}

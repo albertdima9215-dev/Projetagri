@@ -69,3 +69,47 @@
 .leaflet-tooltip.product-label::before {
   border-top-color: #2e7d32;
 }
+
+
+/* =========================================================
+   PRIX PROMOTIONNELS SUR LA CARTE
+   ========================================================= */
+
+.popup-promotion {
+  margin: 10px 0;
+}
+
+.popup-promo-badge {
+  display: inline-block;
+  background: #e53935;
+  color: #ffffff;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.popup-price-old {
+  color: #777;
+  text-decoration: line-through;
+  font-size: 13px;
+  margin: 3px 0;
+}
+
+.popup-price-promo {
+  color: #218838;
+  font-size: 21px;
+  font-weight: bold;
+  margin: 3px 0;
+}
+
+.popup-reduction {
+  display: inline-block;
+  background: #fff0f0;
+  color: #d32f2f;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+}
