@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
@@ -6,6 +7,8 @@ import { FaHeart } from "react-icons/fa";
 
 import {
   getPrixLabel,
+  getPrixActuelLabel,
+  getPrixAvantPromotionLabel,
   getSaleTypeLabel,
   getStockLabel,
 } from "../utils/productFormatters";
@@ -16,7 +19,6 @@ function Favorites() {
   useEffect(() => {
     fetchFavorites();
   }, []);
-
 
   const fetchFavorites = async () => {
     try {
@@ -33,7 +35,6 @@ function Favorites() {
       console.log(error);
     }
   };
-
 
   const removeFavorite = async (productId) => {
     try {
@@ -54,10 +55,8 @@ function Favorites() {
     }
   };
 
-
   return (
     <div className="favorites">
-
       <h1>
         <FaHeart /> Mes favoris
       </h1>
@@ -79,23 +78,24 @@ function Favorites() {
         </div>
       ) : (
         <div className="favorites-grid">
-
           {favorites.map((item) => {
-
             const product = item.produit;
 
             // Éviter une erreur si le produit
             // a été supprimé
             if (!product) return null;
 
+            const enPromotion =
+              product.promotion &&
+              Number(product.prixActuel ?? product.prix) <
+                Number(product.prix);
+
             return (
               <div
                 className="favorite-card"
                 key={item._id}
               >
-
                 <div className="favorite-image">
-
                   <img
                     src={
                       product.images?.[0] ||
@@ -104,8 +104,14 @@ function Favorites() {
                     alt={product.nom}
                   />
 
-                  {/* RETIRER DES FAVORIS */}
+                  {/* BADGE PROMOTION */}
+                  {enPromotion && (
+                    <span className="favorite-promo-badge">
+                      -{product.promotion.reduction}%
+                    </span>
+                  )}
 
+                  {/* RETIRER DES FAVORIS */}
                   <button
                     className="remove-favorite"
                     onClick={() =>
@@ -115,21 +121,12 @@ function Favorites() {
                   >
                     <FaHeart />
                   </button>
-
                 </div>
 
-                {/* =========================
-                    INFORMATIONS
-                ========================= */}
-
                 <div className="favorite-info">
-
-                  <h3>
-                    {product.nom}
-                  </h3>
+                  <h3>{product.nom}</h3>
 
                   {/* TYPE DE VENTE */}
-
                   {getSaleTypeLabel(product) && (
                     <span className="sale-type">
                       {getSaleTypeLabel(product)}
@@ -137,31 +134,36 @@ function Favorites() {
                   )}
 
                   {/* PRIX */}
+                  {enPromotion ? (
+                    <div className="favorite-promo-prices">
+                      <p className="favorite-old-price">
+                        {getPrixAvantPromotionLabel(product)}
+                      </p>
 
-                  <p className="favorite-price">
-                    {getPrixLabel(product)}
-                  </p>
+                      <p className="favorite-price favorite-current-price">
+                        {getPrixActuelLabel(product)}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="favorite-price">
+                      {getPrixLabel(product)}
+                    </p>
+                  )}
 
                   {/* STOCK */}
-
                   <p className="favorite-stock">
                     {getStockLabel(product)}
                   </p>
 
                   {/* LOCALISATION */}
-
                   {product.localisation && (
                     <p className="favorite-location">
                       📍 {product.localisation}
                     </p>
                   )}
 
-                  {/* =========================
-                      ACTIONS
-                  ========================= */}
-
+                  {/* ACTIONS */}
                   <div className="favorite-actions">
-
                     <Link
                       to={`/products/${product._id}`}
                       className="view-product-btn"
@@ -178,18 +180,13 @@ function Favorites() {
                       <FaHeart />
                       Retirer
                     </button>
-
                   </div>
-
                 </div>
-
               </div>
             );
           })}
-
         </div>
       )}
-
     </div>
   );
 }

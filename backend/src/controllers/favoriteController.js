@@ -1,7 +1,75 @@
+
 const Favorite = require("../models/Favorite");
 const Product = require("../models/Product");
+const Promotion = require("../models/Promotion");
 
-// Ajouter un produit aux favoris
+// ==========================================
+// AJOUTER LES PROMOTIONS AUX PRODUITS FAVORIS
+// ==========================================
+
+const ajouterPromotionAuxFavoris = async (favoris) => {
+  const maintenant = new Date();
+
+  // Récupérer les identifiants des produits
+  const produitsIds = favoris
+    .filter((favori) => favori.produit)
+    .map((favori) => favori.produit._id);
+
+  // Rechercher les promotions actives
+  const promotions = await Promotion.find({
+    produit: { $in: produitsIds },
+    active: true,
+    dateDebut: { $lte: maintenant },
+    dateFin: { $gte: maintenant },
+  }).sort({
+    prixPromotion: 1,
+  });
+
+  // Ajouter les informations promotionnelles
+  return favoris.map((favori) => {
+    const favoriObjet = favori.toObject();
+
+    if (!favoriObjet.produit) {
+      return favoriObjet;
+    }
+
+    const produit = favoriObjet.produit;
+
+    // Trouver la promotion la moins chère
+    const promotion = promotions.find(
+      (promo) =>
+        promo.produit.toString() === produit._id.toString()
+    );
+
+    if (
+      promotion &&
+      Number(promotion.prixPromotion) > 0 &&
+      Number(promotion.prixPromotion) < Number(produit.prix)
+    ) {
+      produit.promotion = {
+        titre: promotion.titre,
+        prixAvant: Number(produit.prix),
+        prixPromotion: Number(promotion.prixPromotion),
+        reduction: Number(promotion.reduction || 0),
+        dateFin: promotion.dateFin,
+      };
+
+      produit.prixActuel = Number(
+        promotion.prixPromotion
+      );
+    } else {
+      produit.promotion = null;
+      produit.prixActuel = Number(produit.prix);
+    }
+
+    return favoriObjet;
+  });
+};
+
+// ==========================================
+// AJOUTER UN PRODUIT AUX FAVORIS
+// ==========================================
+
 const addFavorite = async (req, res) => {
   try {
     const { productId } = req.params;
@@ -34,7 +102,6 @@ const addFavorite = async (req, res) => {
       message: "Produit ajouté aux favoris.",
       favori,
     });
-
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -42,7 +109,10 @@ const addFavorite = async (req, res) => {
   }
 };
 
-// Supprimer un favori
+// ==========================================
+// SUPPRIMER UN FAVORI
+// ==========================================
+
 const removeFavorite = async (req, res) => {
   try {
     const { productId } = req.params;
@@ -61,7 +131,6 @@ const removeFavorite = async (req, res) => {
     res.status(200).json({
       message: "Produit retiré des favoris.",
     });
-
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -69,16 +138,26 @@ const removeFavorite = async (req, res) => {
   }
 };
 
-// Récupérer les favoris de l'utilisateur
+// ==========================================
+// RÉCUPÉRER LES FAVORIS DE L'UTILISATEUR
+// ==========================================
+
 const getFavorites = async (req, res) => {
   try {
     const favoris = await Favorite.find({
       utilisateur: req.user.id,
-    }).populate("produit");
+    })
+      .populate("produit")
+      .sort({ createdAt: -1 });
 
-    res.status(200).json(favoris);
+    // Ajouter les promotions aux produits favoris
+    const favorisAvecPromotions =
+      await ajouterPromotionAuxFavoris(favoris);
 
+    res.status(200).json(favorisAvecPromotions);
   } catch (error) {
+    console.error("Erreur récupération favoris :", error);
+
     res.status(500).json({
       message: error.message,
     });
