@@ -111,11 +111,13 @@ function AdminDashboard() {
           <p>{stats.cancelledOrders}</p>
         </div>
 
-        <div className="chart-card">
-          <OrdersChart stats={stats} />
-        </div>
+        
 
       </div>
+
+      <div className="chart-card">
+          <OrdersChart stats={stats} />
+        </div>
 
       <div className="admin-menu">
 
