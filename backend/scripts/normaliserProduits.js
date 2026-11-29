@@ -17,14 +17,21 @@ const normaliserProduits = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
 
+    console.log("Connexion MongoDB réussie.");
+
     const produits = await Product.find();
 
     for (const produit of produits) {
       produit.nomNormalise = normaliserTexte(produit.nom);
+
       produit.descriptionNormalisee = normaliserTexte(
-      produit.description);
+        produit.description
+      );
+
       produit.categorieNormalisee = normaliserTexte(
-      produit.categorie);
+        produit.categorie
+      );
+
       produit.localisationNormalisee = normaliserTexte(
         produit.localisation
       );
@@ -38,8 +45,10 @@ const normaliserProduits = async () => {
 
     await mongoose.disconnect();
     process.exit(0);
+
   } catch (error) {
-    console.error("Erreur :", error);
+    console.error("Erreur migration :", error);
+
     await mongoose.disconnect();
     process.exit(1);
   }

@@ -386,6 +386,20 @@ const getProducts = async (req, res) => {
         ? { $and: conditions }
         : {};
 
+    console.log("Catégorie reçue :", categorie);
+console.log("Filtre MongoDB :", JSON.stringify(filtre, null, 2));
+
+const verification = await Product.find(
+  {},
+  {
+    nom: 1,
+    categorie: 1,
+    categorieNormalisee: 1,
+  }
+).limit(10);
+
+console.log("Catégories des produits :", verification);
+
     const total = await Product.countDocuments(filtre);
 
     const produits = await Product.find(filtre)
@@ -936,6 +950,37 @@ const getProductsForMap = async (req, res) => {
   }
 };
 
+/*
+====================================================
+OBTENIR LES CATÉGORIES DISPONIBLES
+====================================================
+*/
+
+const getCategories = async (req, res) => {
+  try {
+    const categories = await Product.distinct("categorie", {
+      categorie: { $exists: true, $ne: "" },
+    });
+
+    const categoriesTriees = categories
+      .filter((categorie) => typeof categorie === "string")
+      .map((categorie) => categorie.trim())
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, "fr"));
+
+    res.status(200).json({
+      categories: categoriesTriees,
+    });
+
+  } catch (error) {
+    console.error("Erreur récupération catégories :", error);
+
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 
 module.exports = {
 
@@ -952,5 +997,6 @@ module.exports = {
   getMyProducts,
 
   getProductsForMap,
+  getCategories,
 
 };
