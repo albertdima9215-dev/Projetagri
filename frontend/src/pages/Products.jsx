@@ -17,6 +17,14 @@ import {
   getStockLabel,
 } from "../utils/productFormatters";
 
+const normaliserTexte = (texte = "") =>
+  String(texte)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+
 function Products() {
 
   const [searchParams] = useSearchParams();
@@ -127,54 +135,97 @@ function Products() {
 
   // --------------------------------------------------
   // Produits filtrés
-  // --------------------------------------------------
-  const filteredProducts = products
-        .filter((product) => {
-      const prix = Number(
-        product.prixActuel ?? product.prix ?? 0
-      );
+  // --------------------------------------------------  
 
-      return minPrice
-        ? prix >= Number(minPrice)
-        : true;
-    })
-    .filter((product) => {
-      const prix = Number(
-        product.prixActuel ?? product.prix ?? 0
-      );
+const filteredProducts = products
+  .filter((product) => {
+    // RECHERCHE PAR NOM, DESCRIPTION ET CATÉGORIE
+    const rechercheNormalisee = normaliserTexte(search);
 
-      return maxPrice
-        ? prix <= Number(maxPrice)
-        : true;
-    })
-    .sort((a, b) => {
-      const prixA = Number(
-        a.prixActuel ?? a.prix ?? 0
-      );
-
-      const prixB = Number(
-        b.prixActuel ?? b.prix ?? 0
-      );
-
-      if (sort === "priceAsc") {
-        return prixA - prixB;
-      }
-
-      if (sort === "priceDesc") {
-        return prixB - prixA;
-      }
-
-      return (
-        new Date(b.createdAt) -
-        new Date(a.createdAt)
-      );
-    });
-
-  const visibleProducts =
-    filteredProducts.slice(
-      0,
-      visibleCount
+    const texteProduit = normaliserTexte(
+      `${product.nom || ""} ${
+        product.description || ""
+      } ${product.categorie || ""}`
     );
+
+    const motsRecherche = rechercheNormalisee
+      .split(" ")
+      .filter(Boolean);
+
+    const correspondRecherche = motsRecherche.every(
+      (mot) => texteProduit.includes(mot)
+    );
+
+    // FILTRE PAR CATÉGORIE
+    const categorieProduit = normaliserTexte(
+      product.categorie
+    );
+
+    const categorieSelectionnee = normaliserTexte(
+      category
+    );
+
+    const correspondCategorie = categorieSelectionnee
+      ? categorieProduit === categorieSelectionnee
+      : true;
+
+    // FILTRE PAR LOCALITÉ
+    const localiteProduit = normaliserTexte(
+      product.localisation
+    );
+
+    const localiteRecherchee = normaliserTexte(
+      location
+    );
+
+    const correspondLocalite = localiteRecherchee
+      ? localiteProduit.includes(localiteRecherchee)
+      : true;
+
+    // FILTRE PAR PRIX
+    const prix = Number(
+      product.prixActuel ?? product.prix ?? 0
+    );
+
+    const correspondPrixMin = minPrice
+      ? prix >= Number(minPrice)
+      : true;
+
+    const correspondPrixMax = maxPrice
+      ? prix <= Number(maxPrice)
+      : true;
+
+    return (
+      correspondRecherche &&
+      correspondCategorie &&
+      correspondLocalite &&
+      correspondPrixMin &&
+      correspondPrixMax
+    );
+  })
+  .sort((a, b) => {
+    const prixA = Number(
+      a.prixActuel ?? a.prix ?? 0
+    );
+
+    const prixB = Number(
+      b.prixActuel ?? b.prix ?? 0
+    );
+
+    if (sort === "priceAsc") {
+      return prixA - prixB;
+    }
+
+    if (sort === "priceDesc") {
+      return prixB - prixA;
+    }
+
+    return (
+      new Date(b.createdAt || 0) -
+      new Date(a.createdAt || 0)
+    );
+  });
+
 
   // --------------------------------------------------
   // Partage WhatsApp

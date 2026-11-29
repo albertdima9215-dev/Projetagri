@@ -386,20 +386,6 @@ const getProducts = async (req, res) => {
         ? { $and: conditions }
         : {};
 
-    console.log("Catégorie reçue :", categorie);
-console.log("Filtre MongoDB :", JSON.stringify(filtre, null, 2));
-
-const verification = await Product.find(
-  {},
-  {
-    nom: 1,
-    categorie: 1,
-    categorieNormalisee: 1,
-  }
-).limit(10);
-
-console.log("Catégories des produits :", verification);
-
     const total = await Product.countDocuments(filtre);
 
     const produits = await Product.find(filtre)
