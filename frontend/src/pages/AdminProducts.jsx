@@ -4,6 +4,8 @@ import "../css/adminProducts.css";
 
 import {
   getPrixLabel,
+  getPrixActuelLabel,
+  getPrixAvantPromotionLabel,
   getSaleTypeLabel,
   getStockLabel,
 } from "../utils/productFormatters";
@@ -214,11 +216,39 @@ function AdminProducts() {
                       PRIX
                   ========================= */}
 
-                  <td>
-                    <strong className="product-price">
-                      {getPrixLabel(product)}
-                    </strong>
-                  </td>
+                  
+<td>
+  {product.promotion &&
+  Number(product.prixActuel ?? product.prix) <
+    Number(product.prix) ? (
+    <div className="admin-promo-prices">
+
+      <span className="admin-promo-badge">
+        EN PROMOTION
+      </span>
+
+      <p className="admin-old-price">
+        {getPrixAvantPromotionLabel(product)}
+      </p>
+
+      <strong className="product-price admin-current-price">
+        {getPrixActuelLabel(product)}
+      </strong>
+
+      {product.promotion.reduction > 0 && (
+        <span className="admin-reduction">
+          -{product.promotion.reduction} %
+        </span>
+      )}
+
+    </div>
+  ) : (
+    <strong className="product-price">
+      {getPrixLabel(product)}
+    </strong>
+  )}
+</td>
+
 
                   {/* =========================
                       STOCK

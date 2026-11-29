@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
+const Promotion = require("../models/Promotion");
 
 
 const getDashboard = async (req, res) => {
@@ -185,20 +186,78 @@ const deleteUser = async (req, res) => {
   }
 };
 
-// Tous les produits
+
+// Tous les produits avec leurs promotions actives
 const getProducts = async (req, res) => {
   try {
-    const products = await Product.find()
-      .populate("vendeur", "nom email");
+    const maintenant = new Date();
 
-    res.status(200).json(products);
+    const products = await Product.find()
+      .populate("vendeur", "nom email")
+      .sort({ createdAt: -1 });
+
+    // Récupérer les promotions actuellement valides
+    const promotions = await Promotion.find({
+      produit: {
+        $in: products.map((product) => product._id),
+      },
+      active: true,
+      dateDebut: { $lte: maintenant },
+      dateFin: { $gte: maintenant },
+    }).sort({ prixPromotion: 1 });
+
+    // Ajouter les informations de promotion aux produits
+    const productsWithPromotions = products.map((product) => {
+      const produitObjet = product.toObject();
+
+      const promotion = promotions.find(
+        (promo) =>
+          promo.produit &&
+          promo.produit.toString() ===
+            product._id.toString()
+      );
+
+      if (
+        promotion &&
+        Number(promotion.prixPromotion) > 0 &&
+        Number(promotion.prixPromotion) <
+          Number(produitObjet.prix)
+      ) {
+        produitObjet.promotion = {
+          titre: promotion.titre,
+          prixAvant: Number(produitObjet.prix),
+          prixPromotion: Number(promotion.prixPromotion),
+          reduction: Number(promotion.reduction || 0),
+          dateFin: promotion.dateFin,
+        };
+
+        produitObjet.prixActuel = Number(
+          promotion.prixPromotion
+        );
+      } else {
+        produitObjet.promotion = null;
+        produitObjet.prixActuel = Number(
+          produitObjet.prix
+        );
+      }
+
+      return produitObjet;
+    });
+
+    res.status(200).json(productsWithPromotions);
 
   } catch (error) {
+    console.error(
+      "Erreur récupération produits administration :",
+      error
+    );
+
     res.status(500).json({
       message: error.message,
     });
   }
 };
+
 
 // Supprimer un produit
 const deleteProduct = async (req, res) => {

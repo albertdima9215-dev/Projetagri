@@ -142,7 +142,7 @@ const nearbySellers = sellers
                   <>
                     <p>📏                                      {seller.distance.toFixed(1)} km
                     </p>
-                    <p>🚚 ~                                     {Math.round(seller.distance * 75)} FCFA
+                    <p>🚚 ~                                     {Math.round(seller.distance * 400)} FCFA
                     </p>
                   </>
                 )}
