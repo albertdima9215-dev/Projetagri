@@ -313,12 +313,6 @@ if (
 };
 
 
-/*
-====================================================
-OBTENIR LES PRODUITS
-====================================================
-*/
-
 const getProducts = async (req, res) => {
   try {
     const {
@@ -329,42 +323,78 @@ const getProducts = async (req, res) => {
       limit = 50,
     } = req.query;
 
-    let filtre = {};
+    const normaliserTexte = (texte = "") => {
+      return texte
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, " ");
+    };
 
-    if (search) {
-      filtre.nom = {
-        $regex: search,
-        $options: "i",
-      };
+    const echapperRegex = (texte = "") => {
+      return texte.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    };
+
+    const numeroPage = Math.max(1, Number(page) || 1);
+    const limite = Math.min(100, Math.max(1, Number(limit) || 50));
+
+    const conditions = [];
+
+    // RECHERCHE PAR NOM OU DESCRIPTION
+    if (search && search.trim()) {
+      const rechercheNormalisee = echapperRegex(
+        normaliserTexte(search)
+      );
+
+      conditions.push({
+        $or: [
+          {
+            nomNormalise: {
+              $regex: rechercheNormalisee,
+            },
+          },
+          {
+            descriptionNormalisee: {
+              $regex: rechercheNormalisee,
+            },
+          },
+        ],
+      });
     }
 
-    if (localisation) {
-      filtre.localisation = {
-        $regex: localisation,
-        $options: "i",
-      };
+    // FILTRE PAR LOCALISATION
+    if (localisation && localisation.trim()) {
+      conditions.push({
+        localisationNormalisee: {
+          $regex: echapperRegex(
+            normaliserTexte(localisation)
+          ),
+        },
+      });
     }
 
-    if (categorie) {
-      filtre.categorie = categorie;
+    // FILTRE PAR CATÉGORIE
+    if (categorie && categorie.trim()) {
+      conditions.push({
+        categorieNormalisee: normaliserTexte(categorie),
+      });
     }
+
+    const filtre =
+      conditions.length > 0
+        ? { $and: conditions }
+        : {};
 
     const total = await Product.countDocuments(filtre);
 
     const produits = await Product.find(filtre)
       .populate("vendeur", "nom email telephone")
-      .skip((page - 1) * Number(limit))
-      .limit(Number(limit))
-      .sort({
-        createdAt: -1,
-      });
+      .skip((numeroPage - 1) * limite)
+      .limit(limite)
+      .sort({ createdAt: -1 });
 
-    /*
-    =========================
-    AVIS
-    =========================
-    */
-
+    // AVIS
     const produitsAvecAvis = await Promise.all(
       produits.map(async (produit) => {
         const reviews = await Review.find({
@@ -391,30 +421,14 @@ const getProducts = async (req, res) => {
       })
     );
 
-    /*
-    =========================
-    PROMOTIONS ACTIVES
-    =========================
-    */
-
+    // PROMOTIONS
     const produitsAvecPromotions =
       await ajouterPromotionAuProduit(produitsAvecAvis);
 
-    /*
-    =========================
-    RÉPONSE
-    =========================
-    */
-
     res.status(200).json({
       total,
-
-      page: Number(page),
-
-      totalPages: Math.ceil(
-        total / Number(limit)
-      ),
-
+      page: numeroPage,
+      totalPages: Math.ceil(total / limite),
       produits: produitsAvecPromotions,
     });
 
@@ -429,6 +443,7 @@ const getProducts = async (req, res) => {
     });
   }
 };
+
 
 
 /*

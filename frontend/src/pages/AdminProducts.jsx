@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import "../css/adminProducts.css";
 
@@ -10,17 +11,41 @@ import {
   getStockLabel,
 } from "../utils/productFormatters";
 
+// ==================================================
+// NORMALISER LES TEXTES
+// Ignore les accents, majuscules et minuscules
+// ==================================================
+
+const normaliserTexte = (texte = "") =>
+  String(texte)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+
 function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
+  // ==================================================
+  // ÉTATS DES FILTRES
+  // ==================================================
+
+  const [recherche, setRecherche] = useState("");
+  const [categorie, setCategorie] = useState("");
+  const [typeVente, setTypeVente] = useState("");
+  const [localisation, setLocalisation] = useState("");
+  const [promotion, setPromotion] = useState("");
+  const [stock, setStock] = useState("");
 
   // ==================================================
   // RÉCUPÉRER LES PRODUITS
   // ==================================================
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
   const fetchProducts = async () => {
     try {
@@ -32,7 +57,7 @@ function AdminProducts() {
         },
       });
 
-      setProducts(res.data);
+      setProducts(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
       console.log(error);
 
@@ -68,9 +93,7 @@ function AdminProducts() {
       });
 
       setProducts((prevProducts) =>
-        prevProducts.filter(
-          (product) => product._id !== id
-        )
+        prevProducts.filter((product) => product._id !== id)
       );
 
       alert("Produit supprimé avec succès.");
@@ -83,6 +106,152 @@ function AdminProducts() {
   };
 
   // ==================================================
+  // VALEURS UNIQUES POUR LES LISTES DE FILTRES
+  // ==================================================
+
+  const categories = useMemo(
+    () =>
+      [...new Set(
+        products
+          .map((product) => product.categorie)
+          .filter(Boolean)
+      )].sort((a, b) =>
+        String(a).localeCompare(String(b), "fr")
+      ),
+    [products]
+  );
+
+  const typesVente = useMemo(
+    () =>
+      [...new Set(
+        products
+          .map((product) => product.typeVente)
+          .filter(Boolean)
+      )].sort((a, b) =>
+        String(a).localeCompare(String(b), "fr")
+      ),
+    [products]
+  );
+
+  const localisations = useMemo(
+    () =>
+      [...new Set(
+        products
+          .map((product) => product.localisation)
+          .filter(Boolean)
+      )].sort((a, b) =>
+        String(a).localeCompare(String(b), "fr")
+      ),
+    [products]
+  );
+
+  // ==================================================
+  // DÉTECTER LES PROMOTIONS
+  // ==================================================
+
+  const estEnPromotion = (product) =>
+    Boolean(
+      product.promotion &&
+      Number(product.prixActuel ?? product.prix) > 0 &&
+      Number(product.prixActuel ?? product.prix) <
+        Number(product.prix)
+    );
+
+  // ==================================================
+  // FILTRER LES PRODUITS
+  // ==================================================
+
+  const produitsFiltres = useMemo(() => {
+    const motRecherche = normaliserTexte(recherche);
+
+    return products.filter((product) => {
+      const texteProduit = normaliserTexte(
+        [
+          product.nom,
+          product.description,
+          product.categorie,
+          product.localisation,
+          product.vendeur?.nom,
+          product.vendeur?.telephone,
+          getSaleTypeLabel(product),
+        ].filter(Boolean).join(" ")
+      );
+
+      const correspondRecherche =
+        !motRecherche ||
+        motRecherche
+          .split(" ")
+          .every((mot) => texteProduit.includes(mot));
+
+      const correspondCategorie =
+        !categorie ||
+        normaliserTexte(product.categorie) ===
+          normaliserTexte(categorie);
+
+      const correspondType =
+        !typeVente ||
+        normaliserTexte(product.typeVente) ===
+          normaliserTexte(typeVente);
+
+      const correspondLocalisation =
+        !localisation ||
+        normaliserTexte(product.localisation) ===
+          normaliserTexte(localisation);
+
+      const correspondPromotion =
+        !promotion ||
+        (promotion === "oui" && estEnPromotion(product)) ||
+        (promotion === "non" && !estEnPromotion(product));
+
+      const quantite = Number(product.quantite || 0);
+
+      const correspondStock =
+        !stock ||
+        (stock === "disponible" && quantite > 0) ||
+        (stock === "epuise" && quantite <= 0);
+
+      return (
+        correspondRecherche &&
+        correspondCategorie &&
+        correspondType &&
+        correspondLocalisation &&
+        correspondPromotion &&
+        correspondStock
+      );
+    });
+  }, [
+    products,
+    recherche,
+    categorie,
+    typeVente,
+    localisation,
+    promotion,
+    stock,
+  ]);
+
+  // ==================================================
+  // RÉINITIALISER LES FILTRES
+  // ==================================================
+
+  const reinitialiserFiltres = () => {
+    setRecherche("");
+    setCategorie("");
+    setTypeVente("");
+    setLocalisation("");
+    setPromotion("");
+    setStock("");
+  };
+
+  const filtresActifs = Boolean(
+    recherche ||
+    categorie ||
+    typeVente ||
+    localisation ||
+    promotion ||
+    stock
+  );
+
+  // ==================================================
   // AFFICHAGE
   // ==================================================
 
@@ -92,7 +261,6 @@ function AdminProducts() {
       <div className="admin-products-header">
         <div>
           <h1>Gestion des produits</h1>
-
           <p>
             Gérez et surveillez les produits publiés
             sur AgriConnect.
@@ -100,14 +268,10 @@ function AdminProducts() {
         </div>
 
         <div className="products-count">
-          {products.length} produit
+          {produitsFiltres.length} / {products.length} produit
           {products.length > 1 ? "s" : ""}
         </div>
       </div>
-
-      {/* =========================
-          CHARGEMENT
-      ========================= */}
 
       {loading ? (
         <div className="admin-loading">
@@ -116,213 +280,310 @@ function AdminProducts() {
       ) : products.length === 0 ? (
         <div className="admin-empty">
           <h3>Aucun produit</h3>
-
           <p>
             Aucun produit n'est actuellement publié
             sur la plateforme.
           </p>
         </div>
       ) : (
-        <div className="admin-table-wrapper">
+        <>
+          {/* ==================================================
+              BARRE DE FILTRES
+          ================================================== */}
 
-          <table>
+          <div className="admin-product-filters">
 
-            <thead>
-              <tr>
-                <th>Produit</th>
-                <th>Catégorie</th>
-                <th>Type de vente</th>
-                <th>Prix</th>
-                <th>Stock</th>
-                <th>Vendeur</th>
-                <th>Localisation</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+            <div className="admin-filter-search">
+              <label htmlFor="product-search">
+                Rechercher un produit
+              </label>
 
-            <tbody>
+              <input
+                id="product-search"
+                type="search"
+                placeholder="Nom, vendeur, description, ville..."
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+              />
+            </div>
 
-              {products.map((product) => (
+            <div className="admin-filter-grid">
 
-                <tr key={product._id}>
+              <div className="admin-filter-group">
+                <label htmlFor="filter-category">
+                  Catégorie
+                </label>
 
-                  {/* =========================
-                      PRODUIT
-                  ========================= */}
+                <select
+                  id="filter-category"
+                  value={categorie}
+                  onChange={(e) => setCategorie(e.target.value)}
+                >
+                  <option value="">Toutes les catégories</option>
 
-                  <td>
-                    <div className="admin-product-info">
+                  {categories.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                      <img
-                        src={
-                          product.images?.[0] ||
-                          product.image ||
-                          ""
-                        }
-                        alt={product.nom}
-                        className="admin-product-image"
-                      />
+              <div className="admin-filter-group">
+                <label htmlFor="filter-sale-type">
+                  Type de vente
+                </label>
 
-                      <div>
-                        <strong>
-                          {product.nom}
-                        </strong>
+                <select
+                  id="filter-sale-type"
+                  value={typeVente}
+                  onChange={(e) => setTypeVente(e.target.value)}
+                >
+                  <option value="">Tous les types</option>
 
-                        {product.description && (
-                          <small>
-                            {product.description.length > 60
-                              ? `${product.description.substring(
-                                  0,
-                                  60
-                                )}...`
-                              : product.description}
-                          </small>
+                  {typesVente.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="admin-filter-group">
+                <label htmlFor="filter-location">
+                  Localisation
+                </label>
+
+                <select
+                  id="filter-location"
+                  value={localisation}
+                  onChange={(e) => setLocalisation(e.target.value)}
+                >
+                  <option value="">Toutes les villes</option>
+
+                  {localisations.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="admin-filter-group">
+                <label htmlFor="filter-promotion">
+                  Promotion
+                </label>
+
+                <select
+                  id="filter-promotion"
+                  value={promotion}
+                  onChange={(e) => setPromotion(e.target.value)}
+                >
+                  <option value="">Tous les produits</option>
+                  <option value="oui">En promotion</option>
+                  <option value="non">Sans promotion</option>
+                </select>
+              </div>
+
+              <div className="admin-filter-group">
+                <label htmlFor="filter-stock">
+                  Stock
+                </label>
+
+                <select
+                  id="filter-stock"
+                  value={stock}
+                  onChange={(e) => setStock(e.target.value)}
+                >
+                  <option value="">Tous les stocks</option>
+                  <option value="disponible">Disponible</option>
+                  <option value="epuise">Épuisé</option>
+                </select>
+              </div>
+
+            </div>
+
+            <div className="admin-filter-footer">
+              <span>
+                {produitsFiltres.length} résultat(s)
+              </span>
+
+              <button
+                type="button"
+                className="reset-filters-btn"
+                onClick={reinitialiserFiltres}
+                disabled={!filtresActifs}
+              >
+                Réinitialiser les filtres
+              </button>
+            </div>
+
+          </div>
+
+          {/* ==================================================
+              TABLEAU DES PRODUITS
+          ================================================== */}
+
+          {produitsFiltres.length === 0 ? (
+            <div className="admin-empty">
+              <h3>Aucun résultat</h3>
+              <p>
+                Aucun produit ne correspond à tes critères
+                de recherche.
+              </p>
+              <button
+                type="button"
+                className="reset-filters-btn"
+                onClick={reinitialiserFiltres}
+              >
+                Effacer les filtres
+              </button>
+            </div>
+          ) : (
+            <div className="admin-table-wrapper">
+
+              <table>
+                <thead>
+                  <tr>
+                    <th>Produit</th>
+                    <th>Catégorie</th>
+                    <th>Type de vente</th>
+                    <th>Prix</th>
+                    <th>Stock</th>
+                    <th>Vendeur</th>
+                    <th>Localisation</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {produitsFiltres.map((product) => (
+
+                    <tr key={product._id}>
+
+                      <td>
+                        <div className="admin-product-info">
+                          <img
+                            src={
+                              product.images?.[0] ||
+                              product.image ||
+                              ""
+                            }
+                            alt={product.nom}
+                            className="admin-product-image"
+                          />
+
+                          <div>
+                            <strong>{product.nom}</strong>
+
+                            {product.description && (
+                              <small>
+                                {product.description.length > 60
+                                  ? `${product.description.substring(0, 60)}...`
+                                  : product.description}
+                              </small>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className="category-badge">
+                          {product.categorie}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span className="sale-type-badge">
+                          {getSaleTypeLabel(product) || "Non défini"}
+                        </span>
+
+                        {product.typeVente === "lot" &&
+                          product.quantiteParLot && (
+                            <small className="lot-info">
+                              {product.quantiteParLot}{" "}
+                              {product.unite || ""} / lot
+                            </small>
+                          )}
+                      </td>
+
+                      <td>
+                        {estEnPromotion(product) ? (
+                          <div className="admin-promo-prices">
+                            <span className="admin-promo-badge">
+                              EN PROMOTION
+                            </span>
+
+                            <p className="admin-old-price">
+                              {getPrixAvantPromotionLabel(product)}
+                            </p>
+
+                            <strong className="product-price admin-current-price">
+                              {getPrixActuelLabel(product)}
+                            </strong>
+
+                            {product.promotion.reduction > 0 && (
+                              <span className="admin-reduction">
+                                -{product.promotion.reduction} %
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <strong className="product-price">
+                            {getPrixLabel(product)}
+                          </strong>
                         )}
-                      </div>
+                      </td>
 
-                    </div>
-                  </td>
+                      <td>
+                        <span
+                          className={
+                            Number(product.quantite || 0) === 0
+                              ? "stock-badge stock-empty"
+                              : "stock-badge"
+                          }
+                        >
+                          {getStockLabel(product)}
+                        </span>
+                      </td>
 
-                  {/* =========================
-                      CATÉGORIE
-                  ========================= */}
+                      <td>
+                        <div className="seller-info">
+                          <strong>
+                            {product.vendeur?.nom || "Vendeur inconnu"}
+                          </strong>
 
-                  <td>
-                    <span className="category-badge">
-                      {product.categorie}
-                    </span>
-                  </td>
+                          {product.vendeur?.telephone && (
+                            <small>
+                              {product.vendeur.telephone}
+                            </small>
+                          )}
+                        </div>
+                      </td>
 
-                  {/* =========================
-                      TYPE DE VENTE
-                  ========================= */}
+                      <td>
+                        <span className="location">
+                          📍 {product.localisation}
+                        </span>
+                      </td>
 
-                  <td>
-                    <span className="sale-type-badge">
-                      {getSaleTypeLabel(product) ||
-                        "Non défini"}
-                    </span>
+                      <td>
+                        <button
+                          className="delete-btn"
+                          onClick={() => deleteProduct(product._id)}
+                        >
+                          Supprimer
+                        </button>
+                      </td>
 
-                    {product.typeVente === "lot" &&
-                      product.quantiteParLot && (
-                        <small className="lot-info">
-                          {product.quantiteParLot}{" "}
-                          {product.unite || ""} / lot
-                        </small>
-                      )}
-                  </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-                  {/* =========================
-                      PRIX
-                  ========================= */}
-
-                  
-<td>
-  {product.promotion &&
-  Number(product.prixActuel ?? product.prix) <
-    Number(product.prix) ? (
-    <div className="admin-promo-prices">
-
-      <span className="admin-promo-badge">
-        EN PROMOTION
-      </span>
-
-      <p className="admin-old-price">
-        {getPrixAvantPromotionLabel(product)}
-      </p>
-
-      <strong className="product-price admin-current-price">
-        {getPrixActuelLabel(product)}
-      </strong>
-
-      {product.promotion.reduction > 0 && (
-        <span className="admin-reduction">
-          -{product.promotion.reduction} %
-        </span>
-      )}
-
-    </div>
-  ) : (
-    <strong className="product-price">
-      {getPrixLabel(product)}
-    </strong>
-  )}
-</td>
-
-
-                  {/* =========================
-                      STOCK
-                  ========================= */}
-
-                  <td>
-                    <span
-                      className={
-                        Number(product.quantite || 0) === 0
-                          ? "stock-badge stock-empty"
-                          : "stock-badge"
-                      }
-                    >
-                      {getStockLabel(product)}
-                    </span>
-                  </td>
-
-                  {/* =========================
-                      VENDEUR
-                  ========================= */}
-
-                  <td>
-                    <div className="seller-info">
-
-                      <strong>
-                        {product.vendeur?.nom ||
-                          "Vendeur inconnu"}
-                      </strong>
-
-                      {product.vendeur?.telephone && (
-                        <small>
-                          {product.vendeur.telephone}
-                        </small>
-                      )}
-
-                    </div>
-                  </td>
-
-                  {/* =========================
-                      LOCALISATION
-                  ========================= */}
-
-                  <td>
-                    <span className="location">
-                      📍 {product.localisation}
-                    </span>
-                  </td>
-
-                  {/* =========================
-                      ACTIONS
-                  ========================= */}
-
-                  <td>
-
-                    <button
-                      className="delete-btn"
-                      onClick={() =>
-                        deleteProduct(product._id)
-                      }
-                    >
-                      Supprimer
-                    </button>
-
-                  </td>
-
-                </tr>
-
-              ))}
-
-            </tbody>
-
-          </table>
-
-        </div>
+            </div>
+          )}
+        </>
       )}
 
     </div>

@@ -1411,3 +1411,39 @@ body.dark .product-rating span {
   font-size: 0.8rem;
   font-weight: 700;
 }
+
+
+/* ==================================================
+   FILTRES HOME
+================================================== */
+
+.home-reset-filters {
+  border: none;
+  background: #e8f5e9;
+  color: #2e7d32;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.home-reset-filters:hover:not(:disabled) {
+  background: #c8e6c9;
+}
+
+.home-reset-filters:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* MODE SOMBRE */
+
+body.dark .home-reset-filters {
+  background: #203c2a;
+  color: #86efac;
+}
+
+body.dark .home-reset-filters:hover:not(:disabled) {
+  background: #2b5035;
+}

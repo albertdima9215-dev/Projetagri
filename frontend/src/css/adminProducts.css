@@ -1,6 +1,32 @@
 /* ==================================================
-   ADMIN PRODUCTS
+   CORRECTION LARGEUR ET RESPONSIVE
 ================================================== */
+
+.admin-products,
+.admin-products * {
+  box-sizing: border-box;
+}
+
+.admin-products {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-table-wrapper table {
+  width: 100%;
+  min-width: 1100px;
+}
+
+/* ==================================================
+   ADMIN PRODUCTS
+================================================== 
 
 .admin-products {
   max-width: 1400px;
@@ -336,51 +362,132 @@
   font-weight: 700;
 }
 
-
 /* ==================================================
-   RESPONSIVE
+   RESPONSIVE — ADMIN PRODUCTS
 ================================================== */
 
 @media (max-width: 768px) {
 
   .admin-products {
-    padding: 25px 15px 40px;
+    width: 100%;
+    min-width: 0;
+    padding: 20px 12px 35px;
   }
 
   .admin-products-header {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
   }
 
   .admin-products-header h1 {
-    font-size: 26px;
+    font-size: 23px;
+  }
+
+  .admin-products-header p {
+    font-size: 13px;
   }
 
   .products-count {
-    align-self: flex-start;
+    padding: 8px 14px;
+    font-size: 13px;
   }
-
-  /*
-    Le tableau reste scrollable horizontalement
-    sur téléphone pour éviter d'écraser
-    les informations.
-  */
 
   .admin-table-wrapper {
-    border-radius: 12px;
+    border-radius: 10px;
+    overflow-x: auto;
   }
 
-  .admin-table-wrapper th,
+  .admin-table-wrapper table {
+    min-width: 1100px;
+  }
+
+  .admin-table-wrapper th {
+    padding: 12px 10px;
+    font-size: 12px;
+  }
+
   .admin-table-wrapper td {
     padding: 12px 10px;
+    font-size: 12px;
+  }
+
+  .admin-product-info {
+    min-width: 210px;
+    gap: 9px;
   }
 
   .admin-product-image {
-    width: 55px;
-    height: 55px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .admin-product-info strong {
+    font-size: 13px;
+  }
+
+  .admin-product-info small {
+    font-size: 11px;
+  }
+
+  .category-badge,
+  .sale-type-badge,
+  .stock-badge {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .product-price {
+    font-size: 12px;
+  }
+
+  /* Promotions */
+
+  .admin-promo-prices {
+    min-width: 110px;
+    gap: 6px;
+  }
+
+  .admin-promo-badge {
+    font-size: 9px;
+    padding: 4px 6px;
+  }
+
+  .admin-old-price {
+    font-size: 12px;
+  }
+
+  .admin-current-price {
+    font-size: 15px !important;
+  }
+
+  .admin-reduction {
+    font-size: 10px;
+  }
+
+  .delete-btn {
+    padding: 8px 10px;
+    font-size: 11px;
   }
 }
 
+/* Petits téléphones */
+
+@media (max-width: 400px) {
+
+  .admin-products {
+    padding: 15px 8px 30px;
+  }
+
+  .admin-products-header h1 {
+    font-size: 21px;
+  }
+
+  .admin-table-wrapper {
+    border-radius: 8px;
+  }
+}
 
 /* ==================================================
    MODE SOMBRE — ADMIN PRODUCTS
@@ -555,4 +662,174 @@ body.dark .delete-btn:focus-visible {
 
 body.dark .admin-table-wrapper {
   scrollbar-color: #526357 #1e2922;
+}
+
+
+/* ==================================================
+   FILTRES ADMIN PRODUCTS
+================================================== */
+
+.admin-product-filters {
+  background: #ffffff;
+  padding: 20px;
+  margin-bottom: 22px;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+}
+
+.admin-filter-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.admin-filter-search label,
+.admin-filter-group label {
+  color: #2e7d32;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-filter-search input,
+.admin-filter-group select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d8e2d9;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #333333;
+  font-size: 14px;
+  outline: none;
+}
+
+.admin-filter-search input:focus,
+.admin-filter-group select:focus {
+  border-color: #2e7d32;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.12);
+}
+
+.admin-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.admin-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-filter-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid #eeeeee;
+  color: #666666;
+  font-size: 13px;
+}
+
+.reset-filters-btn {
+  border: none;
+  background: #e8f5e9;
+  color: #2e7d32;
+  padding: 10px 15px;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.reset-filters-btn:hover:not(:disabled) {
+  background: #c8e6c9;
+}
+
+.reset-filters-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==================================================
+   RESPONSIVE FILTRES
+================================================== */
+
+@media (max-width: 768px) {
+  .admin-product-filters {
+    padding: 15px;
+    margin-bottom: 18px;
+  }
+
+  .admin-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .admin-filter-search input,
+  .admin-filter-group select {
+    font-size: 13px;
+    padding: 11px 9px;
+  }
+
+  .admin-filter-footer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .admin-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-filter-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reset-filters-btn {
+    width: 100%;
+  }
+}
+
+/* ==================================================
+   MODE SOMBRE
+================================================== */
+
+body.dark .admin-product-filters {
+  background: #1e2922;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+}
+
+body.dark .admin-filter-search label,
+body.dark .admin-filter-group label {
+  color: #86d98b;
+}
+
+body.dark .admin-filter-search input,
+body.dark .admin-filter-group select {
+  background: #26372b;
+  border-color: #405345;
+  color: #e5e7eb;
+}
+
+body.dark .admin-filter-search input::placeholder {
+  color: #a1aaa3;
+}
+
+body.dark .admin-filter-footer {
+  color: #a1aaa3;
+  border-top-color: #344339;
+}
+
+body.dark .reset-filters-btn {
+  background: #203c2a;
+  color: #86efac;
+}
+
+body.dark .reset-filters-btn:hover:not(:disabled) {
+  background: #2b5035;
 }
