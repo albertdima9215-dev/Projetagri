@@ -109,41 +109,46 @@ function AdminProducts() {
   // VALEURS UNIQUES POUR LES LISTES DE FILTRES
   // ==================================================
 
-  const categories = useMemo(
-    () =>
-      [...new Set(
-        products
-          .map((product) => product.categorie)
-          .filter(Boolean)
-      )].sort((a, b) =>
-        String(a).localeCompare(String(b), "fr")
-      ),
-    [products]
-  );
+  
+const categories = useMemo(
+  () =>
+    [...new Map(
+      products
+        .map((product) => product.categorie?.trim())
+        .filter(Boolean)
+        .map((item) => [normaliserTexte(item), item])
+    ).values()].sort((a, b) =>
+      a.localeCompare(b, "fr")
+    ),
+  [products]
+);
 
-  const typesVente = useMemo(
-    () =>
-      [...new Set(
-        products
-          .map((product) => product.typeVente)
-          .filter(Boolean)
-      )].sort((a, b) =>
-        String(a).localeCompare(String(b), "fr")
-      ),
-    [products]
-  );
+const typesVente = useMemo(
+  () =>
+    [...new Map(
+      products
+        .map((product) => product.typeVente?.trim())
+        .filter(Boolean)
+        .map((item) => [normaliserTexte(item), item])
+    ).values()].sort((a, b) =>
+      a.localeCompare(b, "fr")
+    ),
+  [products]
+);
 
-  const localisations = useMemo(
-    () =>
-      [...new Set(
-        products
-          .map((product) => product.localisation)
-          .filter(Boolean)
-      )].sort((a, b) =>
-        String(a).localeCompare(String(b), "fr")
-      ),
-    [products]
-  );
+const localisations = useMemo(
+  () =>
+    [...new Map(
+      products
+        .map((product) => product.localisation?.trim())
+        .filter(Boolean)
+        .map((item) => [normaliserTexte(item), item])
+    ).values()].sort((a, b) =>
+      a.localeCompare(b, "fr")
+    ),
+  [products]
+);
+
 
   // ==================================================
   // DÉTECTER LES PROMOTIONS

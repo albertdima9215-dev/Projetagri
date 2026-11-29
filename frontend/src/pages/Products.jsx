@@ -41,11 +41,14 @@ function Products() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("recent");
   const [visibleCount, setVisibleCount] = useState(12);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   const { fetchFavorites } = useFavorite();
 
   useEffect(() => {
     getProducts();
+    getCategories();
     fetchFavorites();
   }, []);
 
@@ -81,6 +84,22 @@ function Products() {
       setLoading(false);
     }
   }
+
+
+  async function getCategories() {
+  try {
+    const res = await api.get("/products/categories");
+
+    setCategories(res.data.categories || []);
+  } catch (error) {
+    console.log(
+      "Erreur récupération catégories :",
+      error
+    );
+  } finally {
+    setCategoriesLoading(false);
+  }
+}
 
   // --------------------------------------------------
   // Favoris
@@ -226,6 +245,11 @@ const filteredProducts = products
     );
   });
 
+  const visibleProducts = filteredProducts.slice(
+  0,
+  visibleCount
+  );
+
 
   // --------------------------------------------------
   // Partage WhatsApp
@@ -337,35 +361,28 @@ ${url}`;
         />
 
         <select
-          value={category}
-          onChange={(e) =>
-            setCategory(e.target.value)
-          }
-        >
-          <option value="">
-            Toutes les catégories
-          </option>
+  value={category}
+  onChange={(e) => setCategory(e.target.value)}
+>
+  <option value="">
+    Toutes les catégories
+  </option>
 
-          <option value="Céréales">
-            Céréales
-          </option>
-
-          <option value="Légumes">
-            Légumes
-          </option>
-
-          <option value="Fruits">
-            Fruits
-          </option>
-
-          <option value="Tubercules">
-            Tubercules
-          </option>
-
-          <option value="Élevage">
-            Élevage
-          </option>
-        </select>
+  {categoriesLoading ? (
+    <option disabled>
+      Chargement des catégories...
+    </option>
+  ) : (
+    categories.map((categorie) => (
+      <option
+        key={categorie}
+        value={categorie}
+      >
+        {categorie}
+      </option>
+    ))
+  )}
+</select>
 
         <input
           type="text"

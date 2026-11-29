@@ -44,6 +44,9 @@ function Home() {
 
   const [favoriteIds, setFavoriteIds] = useState([]);
 
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
   const firstLoad = useRef(true);
 
   /* =========================================
@@ -125,6 +128,25 @@ function Home() {
   };
 
   /* =========================================
+   RÉCUPÉRATION DES CATÉGORIES
+========================================= */
+
+const fetchCategories = async () => {
+  try {
+    const res = await api.get("/products/categories");
+
+    setCategories(res.data.categories || []);
+  } catch (error) {
+    console.error(
+      "Erreur récupération catégories :",
+      error.response?.data || error.message
+    );
+  } finally {
+    setCategoriesLoading(false);
+  }
+};
+
+  /* =========================================
      RECHERCHE AVEC DEBOUNCE
   ========================================= */
 
@@ -149,6 +171,10 @@ function Home() {
 
   useEffect(() => {
     fetchFavorites();
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
   }, []);
 
   const fetchFavorites = async () => {
@@ -345,17 +371,28 @@ function Home() {
           onChange={(e) => setSearch(e.target.value)}
         />
 
-        <select
-          value={categorie}
-          onChange={(e) => setCategorie(e.target.value)}
-        >
-          <option value="">Toutes les catégories</option>
-          <option value="Céréales">Céréales</option>
-          <option value="Légumes">Légumes</option>
-          <option value="Fruits">Fruits</option>
-          <option value="Tubercules">Tubercules</option>
-          <option value="Élevage">Élevage</option>
-        </select>
+        
+<select
+  value={categorie}
+  onChange={(e) => setCategorie(e.target.value)}
+>
+  <option value="">
+    Toutes les catégories
+  </option>
+
+  {categoriesLoading ? (
+    <option disabled>
+      Chargement des catégories...
+    </option>
+  ) : (
+    categories.map((cat) => (
+      <option key={cat} value={cat}>
+        {cat}
+      </option>
+    ))
+  )}
+</select>
+
 
         <input
           type="search"
