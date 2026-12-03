@@ -178,25 +178,23 @@ function AdminDashboard() {
         {activitiesLoading ? (
           <p>Chargement des activités...</p>
         ) : activities.length === 0 ? (
-          <p>Aucune activité enregistrée pour le moment.</p>
-        ) : (
-          activities.map((activity) => (
-            <div
-              className="activity-item"
-              key={activity._id}
-            >
-              <span>
-                {getActivityIcon(activity.type)}
-                {" "}
-                {activity.message}
-              </span>
+  <p>Aucune activité récente.</p>
+) : (
+  activities.map((activity) => (
+    <div className="activity-item" key={activity._id}>
+      <span>
+        {activity.type === "produit_cree" && <FaProductHunt />}
+        {activity.type === "utilisateur_inscrit" && <FaUsers />}
+        {activity.type === "commande_statut_modifie" && <GiCardboardBox />}
+        {" "}{activity.message}
+      </span>
 
-              <small>
-                {getTempsEcoule(activity.createdAt)}
-              </small>
-            </div>
-          ))
-        )}
+      <small>
+        {new Date(activity.createdAt).toLocaleString("fr-FR")}
+      </small>
+    </div>
+  ))
+)}
 
       </div>
 
