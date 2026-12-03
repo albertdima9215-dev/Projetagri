@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { sendPasswordResetCode } = require("../services/emailService");
+const Activity = require("../models/Activity");
 
 const register = async (req, res) => {
   try {
@@ -126,6 +127,20 @@ const register = async (req, res) => {
       motDePasse: motDePasseHash,
       role: role || "acheteur",
     });
+
+    // Enregistrer l'activité dans l'historique
+try {
+  await Activity.create({
+    type: "utilisateur_inscrit",
+    message: `${user.nom} vient de créer un compte (${user.role}).`,
+    user: user._id,
+  });
+} catch (activityError) {
+  console.error(
+    "Erreur enregistrement activité inscription :",
+    activityError
+  );
+}
 
     res.status(201).json({
       message: "Utilisateur créé avec succès",

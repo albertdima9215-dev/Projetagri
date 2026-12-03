@@ -143,10 +143,30 @@ function AdminDashboard() {
     }
   };
 
+  const copierToken = async () => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("Aucun token trouvé. Reconnecte-toi.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(token);
+    alert("Token copié ! Tu peux le coller dans Termux.");
+  } catch (error) {
+    alert("Impossible de copier le token.");
+  }
+};
+
   return (
     <div className="admin-dashboard">
 
       <h1>Tableau de bord Administrateur</h1>
+
+      <button onClick={copierToken}>
+  Copier mon token
+</button>
 
       {/* ACTIVITÉS RÉCENTES */}
       <div className="activity-card">
