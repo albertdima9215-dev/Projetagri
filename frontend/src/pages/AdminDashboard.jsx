@@ -1,15 +1,32 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useCallback } from "react";
 import api from "../services/api";
 import "../css/adminDashboard.css";
 import { Link } from "react-router-dom";
 import OrdersChart from "../components/admin/OrdersChart";
 
-//Icons
-import { FaUsers, FaProductHunt, FaCheckSquare, FaCreditCard, FaGift, } from "react-icons/fa";
-import { GiReceiveMoney, GiCardboardBox, GiCancel,GiTakeMyMoney,} from "react-icons/gi";
+// Icônes
+import {
+  FaUsers,
+  FaProductHunt,
+  FaCheckSquare,
+  FaCreditCard,
+  FaGift,
+} from "react-icons/fa";
+
+import {
+  GiReceiveMoney,
+  GiCardboardBox,
+  GiCancel,
+  GiTakeMyMoney,
+} from "react-icons/gi";
+
 import { CiNoWaitingSign } from "react-icons/ci";
 import { BsBuildingsFill } from "react-icons/bs";
-import { MdWatchLater,MdDeleteForever, } from "react-icons/md";
+import {
+  MdWatchLater,
+  MdDeleteForever,
+} from "react-icons/md";
 
 
 function AdminDashboard() {
@@ -19,11 +36,11 @@ function AdminDashboard() {
     totalOrders: 0,
   });
 
-  useEffect(() => {
-    fetchDashboard();
-  }, []);
+  const [activities, setActivities] = useState([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(true);
 
-  const fetchDashboard = async () => {
+  // Récupérer les statistiques
+  const fetchDashboard = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -34,9 +51,95 @@ function AdminDashboard() {
       });
 
       setStats(res.data);
-
     } catch (error) {
-      console.log(error);
+      console.log("Erreur statistiques :", error);
+    }
+  }, []);
+
+  // Récupérer les activités récentes
+  const fetchActivities = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const res = await api.get("/admin/activities", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setActivities(Array.isArray(res.data) ? res.data : []);
+    } catch (error) {
+      console.log("Erreur activités :", error);
+    } finally {
+      setActivitiesLoading(false);
+    }
+  }, []);
+
+  // Chargement initial et actualisation automatique
+  useEffect(() => {
+    fetchDashboard();
+    fetchActivities();
+
+    const interval = setInterval(() => {
+      fetchDashboard();
+      fetchActivities();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [fetchDashboard, fetchActivities]);
+
+  // Calculer le temps écoulé
+  const getTempsEcoule = (date) => {
+    if (!date) return "";
+
+    const maintenant = new Date();
+    const dateActivite = new Date(date);
+
+    if (Number.isNaN(dateActivite.getTime())) return "";
+
+    const difference = Math.max(
+      0,
+      maintenant.getTime() - dateActivite.getTime()
+    );
+
+    const minutes = Math.floor(difference / 60000);
+    const heures = Math.floor(minutes / 60);
+    const jours = Math.floor(heures / 24);
+
+    if (minutes < 1) return "À l'instant";
+    if (minutes < 60) return `Il y a ${minutes} min`;
+    if (heures < 24) return `Il y a ${heures} h`;
+    if (jours === 1) return "Hier";
+
+    return `Il y a ${jours} jours`;
+  };
+
+  // Choisir une icône selon le type d'activité
+  const getActivityIcon = (type) => {
+    switch (type) {
+      case "utilisateur_supprime":
+        return <MdDeleteForever />;
+
+      case "produit_supprime":
+        return <MdDeleteForever />;
+
+      case "commande_statut_modifie":
+        return <GiCardboardBox />;
+
+      case "paiement_confirme":
+        return <GiTakeMyMoney />;
+
+      case "utilisateur_inscrit":
+        return <FaUsers />;
+
+      case "produit_cree":
+        return <FaProductHunt />;
+
+      case "commande_creee":
+        return <GiCardboardBox />;
+
+      default:
+        return <MdWatchLater />;
     }
   };
 
@@ -45,30 +148,39 @@ function AdminDashboard() {
 
       <h1>Tableau de bord Administrateur</h1>
 
+      {/* ACTIVITÉS RÉCENTES */}
       <div className="activity-card">
-        <h2><MdWatchLater /> Activité récente</h2>
 
-        <div className="activity-item">
-          <span><FaUsers /> Nouvel utilisateur inscrit</span>
-          <small>Il y a 5 min</small>
-        </div>
+        <h2>
+          <MdWatchLater /> Activité récente
+        </h2>
 
-        <div className="activity-item">
-          <span><GiCardboardBox/> Nouvelle commande passée</span>
-          <small>Il y a 12 min</small>
-        </div>
+        {activitiesLoading ? (
+          <p>Chargement des activités...</p>
+        ) : activities.length === 0 ? (
+          <p>Aucune activité enregistrée pour le moment.</p>
+        ) : (
+          activities.map((activity) => (
+            <div
+              className="activity-item"
+              key={activity._id}
+            >
+              <span>
+                {getActivityIcon(activity.type)}
+                {" "}
+                {activity.message}
+              </span>
 
-        <div className="activity-item">
-          <span><GiTakeMyMoney /> Paiement confirmé</span>
-          <small>Aujourd'hui</small>
-        </div>
+              <small>
+                {getTempsEcoule(activity.createdAt)}
+              </small>
+            </div>
+          ))
+        )}
 
-        <div className="activity-item">
-          <span><MdDeleteForever /> Produit supprimé par l'admin</span>
-          <small>Aujourd'hui</small>
-        </div>
       </div>
-      
+
+      {/* STATISTIQUES */}
       <div className="stats-grid">
 
         <div className="stat-card">
@@ -93,7 +205,9 @@ function AdminDashboard() {
 
         <div className="stat-card">
           <h2><GiReceiveMoney /> Revenus</h2>
-          <p>{stats.totalRevenue?.toLocaleString('fr-FR')} FCFA</p>
+          <p>
+            {stats.totalRevenue?.toLocaleString("fr-FR")} FCFA
+          </p>
         </div>
 
         <div className="stat-card">
@@ -111,14 +225,14 @@ function AdminDashboard() {
           <p>{stats.cancelledOrders}</p>
         </div>
 
-        
-
       </div>
 
+      {/* GRAPHIQUE */}
       <div className="chart-card">
-          <OrdersChart stats={stats} />
-        </div>
+        <OrdersChart stats={stats} />
+      </div>
 
+      {/* MENU ADMINISTRATION */}
       <div className="admin-menu">
 
         <Link to="/admin/users">

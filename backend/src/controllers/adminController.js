@@ -2,6 +2,20 @@ const User = require("../models/User");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 const Promotion = require("../models/Promotion");
+const Activity = require("../models/Activity");
+
+const enregistrerActivite = async (type, message, userId = null) => {
+  try {
+    await Activity.create({
+      type,
+      message,
+      user: userId,
+    });
+  } catch (error) {
+    // Une erreur d'historique ne doit pas bloquer l'action principale.
+    console.error("Erreur enregistrement activité :", error);
+  }
+};
 
 
 const getDashboard = async (req, res) => {
@@ -173,6 +187,12 @@ const deleteUser = async (req, res) => {
 
     await user.deleteOne();
 
+    await enregistrerActivite(
+  "utilisateur_supprime",
+  `L'administrateur a supprimé le compte de ${user.nom || user.email}.`,
+  req.user?._id
+);
+
     res.status(200).json({
       message: "Utilisateur supprimé avec succès.",
     });
@@ -273,6 +293,12 @@ const deleteProduct = async (req, res) => {
 
     await product.deleteOne();
 
+    await enregistrerActivite(
+  "produit_supprime",
+  `Le produit "${product.nom}" a été supprimé.`,
+  req.user?._id
+);
+
     res.status(200).json({
       message: "Produit supprimé avec succès.",
     });
@@ -317,6 +343,12 @@ const updateOrderStatus = async (req, res) => {
     order.statut = statut;
 
     await order.save();
+
+    await enregistrerActivite(
+  "commande_statut_modifie",
+  `Le statut d'une commande est passé à "${statut}".`,
+  req.user?._id
+);
 
     res.status(200).json({
       message: "Statut mis à jour avec succès.",
@@ -390,6 +422,14 @@ const updatePaymentStatus = async (req, res) => {
 
     await order.save();
 
+    if (statutPaiement === "Payé") {
+  await enregistrerActivite(
+    "paiement_confirme",
+    "Un paiement a été confirmé.",
+    req.user?._id
+  );
+}
+
     res.status(200).json({
       message: "Statut du paiement mis à jour avec succès.",
       order,
@@ -402,8 +442,26 @@ const updatePaymentStatus = async (req, res) => {
   }
 };
 
+const getRecentActivities = async (req, res) => {
+  try {
+    const activities = await Activity.find()
+      .populate("user", "nom email")
+      .sort({ createdAt: -1 })
+      .limit(10);
+
+    res.status(200).json(activities);
+  } catch (error) {
+    console.error("Erreur récupération activités :", error);
+
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   getDashboard,
+  getRecentActivities,
   getUsers,
   updateUserRole,
   deleteUser,

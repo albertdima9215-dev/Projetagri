@@ -13,6 +13,7 @@ const {
   updateOrderStatus,
   getPayments,
   updatePaymentStatus,
+  getRecentActivities,
 } = require("../controllers/adminController");
 
 const router = express.Router();
@@ -85,6 +86,12 @@ router.put(
   protect,
   admin,
   updatePaymentStatus
+);
+
+router.get("/activities", 
+  protect,
+  admin, 
+  getRecentActivities
 );
 
 module.exports = router;
