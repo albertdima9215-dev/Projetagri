@@ -4,6 +4,7 @@ const streamifier = require("streamifier");
 const User = require("../models/User");
 const Review = require("../models/Review");
 const Promotion = require("../models/Promotion");
+const Activity = require("../models/Activity");
 
 // --------------------------------------------------
 // AJOUTER LA PROMOTION ACTIVE AU PRODUIT
@@ -290,6 +291,19 @@ if (
       vendeur: req.user.id,
     });
 
+    // Enregistrer la publication dans l'historique
+try {
+  await Activity.create({
+    type: "produit_cree",
+    message: `${user.nom} a publié un nouveau produit : ${produit.nom}.`,
+    user: user._id,
+  });
+} catch (activityError) {
+  console.error(
+    "Erreur enregistrement activité produit :",
+    activityError
+  );
+}
 
     res.status(201).json({
 
