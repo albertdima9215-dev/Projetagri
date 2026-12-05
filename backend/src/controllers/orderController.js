@@ -5,6 +5,7 @@ const Review = require("../models/Review");
 const PushSubscription = require("../models/PushSubscription");
 const webpush = require("../config/webpush");
 const Promotion = require("../models/Promotion");
+const Activity = require("../models/Activity");
 
 // Créer une commande
 const createOrder = async (req, res) => {
@@ -143,6 +144,23 @@ const montant = prixUnitaire * quantiteCommande;
     commande = await commande.populate("produit");
 
     // =========================
+// HISTORIQUE ACTIVITÉ
+// =========================
+
+try {
+  await Activity.create({
+    type: "commande_creee",
+    message: `Une nouvelle commande a été passée pour le produit : ${produit.nom}.`,
+    user: req.user._id || req.user.id,
+  });
+} catch (activityError) {
+  console.error(
+    "Erreur enregistrement activité commande :",
+    activityError
+  );
+}
+
+    // =========================
 // NOTIFICATION BASE DE DONNÉES
 // =========================
 
@@ -235,16 +253,16 @@ const getSellerOrders = async (req, res) => {
 
 const updateOrderStatus = async (req, res) => {
   try {
-
-    const commande = await                        Order.findById(req.params.id);
-    const ancienStatut = commande.statut;
-    const nouveauStatut = req.body.statut;
+    const commande = await Order.findById(req.params.id);
 
     if (!commande) {
       return res.status(404).json({
         message: "Commande introuvable",
       });
     }
+
+    const ancienStatut = commande.statut;
+    const nouveauStatut = req.body.statut;
 
     if (commande.vendeur.toString() !== req.user.id) {
       return res.status(403).json({
@@ -299,6 +317,25 @@ commande.statut = nouveauStatut;
     }
 
     await commande.save();
+
+    // =========================
+// HISTORIQUE ACTIVITÉ
+// =========================
+
+if (ancienStatut !== nouveauStatut) {
+  try {
+    await Activity.create({
+      type: "commande_statut_modifie",
+      message: `Le statut d'une commande est passé de "${ancienStatut}" à "${nouveauStatut}".`,
+      user: req.user._id || req.user.id,
+    });
+  } catch (activityError) {
+    console.error(
+      "Erreur enregistrement activité statut commande :",
+      activityError
+    );
+  }
+}
 
     await Notification.create({
       utilisateur: commande.acheteur,
@@ -593,6 +630,21 @@ const cancelOrderByBuyer = async (req, res) => {
 
     commande.statut = "Annulée";
     await commande.save();
+
+    
+// Enregistrer l'annulation dans l'historique
+try {
+  await Activity.create({
+    type: "commande_annulee",
+    message: "Un acheteur a annulé une commande.",
+    user: req.user._id || req.user.id,
+  });
+} catch (activityError) {
+  console.error(
+    "Erreur enregistrement activité annulation :",
+    activityError
+  );
+}
 
     // Notification vendeur
     await Notification.create({

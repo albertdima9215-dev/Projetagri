@@ -188,6 +188,9 @@ function AdminDashboard() {
         {activity.type === "commande_statut_modifie" && <GiCardboardBox />}
         {activity.type === "produit_modifie" && <FaProductHunt />}
         {activity.type === "produit_supprime" && <MdDeleteForever />}
+        {activity.type === "commande_creee" && <GiCardboardBox />}
+        {activity.type === "commande_statut_modifie" && <MdWatchLater />}
+        {activity.type === "commande_annulee" && <GiCancel />}
         {" "}{activity.message}
       </span>
 
