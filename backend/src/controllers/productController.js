@@ -718,67 +718,59 @@ try {
 SUPPRESSION
 ====================================================
 */
-
 const deleteProduct = async (req, res) => {
-
   try {
-
-    const produit =
-      await Product.findById(
-        req.params.id
-      );
-
+    const produit = await Product.findById(
+      req.params.id
+    );
 
     if (!produit) {
-
       return res.status(404).json({
-
-        message:
-          "Produit introuvable",
-
+        message: "Produit introuvable",
       });
-
     }
-
 
     if (
       produit.vendeur.toString() !==
       req.user.id
     ) {
-
       return res.status(403).json({
-
         message:
           "Vous n'êtes pas autorisé à supprimer ce produit.",
-
       });
-
     }
 
+    // Conserver le nom avant la suppression
+    const nomProduit = produit.nom;
 
-    await Product.findByIdAndDelete(
-      req.params.id
-    );
+    await produit.deleteOne();
 
+    // Enregistrer l'activité
+    try {
+      await Activity.create({
+        type: "produit_supprime",
+        message: `Un vendeur a supprimé le produit : ${nomProduit}.`,
+        user: req.user._id || req.user.id,
+      });
+    } catch (activityError) {
+      console.error(
+        "Erreur enregistrement activité suppression :",
+        activityError
+      );
+    }
 
     res.status(200).json({
-
-      message:
-        "Produit supprimé avec succès",
-
+      message: "Produit supprimé avec succès",
     });
 
   } catch (error) {
+    console.error("Erreur suppression produit :", error);
 
     res.status(500).json({
-
       message: error.message,
-
     });
-
   }
 };
-
 
 /*
 ====================================================

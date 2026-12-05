@@ -282,7 +282,6 @@ const getProducts = async (req, res) => {
 // Supprimer un produit
 const deleteProduct = async (req, res) => {
   try {
-
     const product = await Product.findById(req.params.id);
 
     if (!product) {
@@ -290,7 +289,6 @@ const deleteProduct = async (req, res) => {
         message: "Produit introuvable",
       });
     }
-
     await product.deleteOne();
 
     await enregistrerActivite(
