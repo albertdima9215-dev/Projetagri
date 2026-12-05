@@ -517,12 +517,10 @@ MODIFICATION D'UN PRODUIT
 const updateProduct = async (req, res) => {
 
   try {
-
     const produit =
       await Product.findById(
         req.params.id
       );
-
 
     if (!produit) {
 
@@ -535,102 +533,73 @@ const updateProduct = async (req, res) => {
 
     }
 
-
     /*
     =========================
     VÉRIFICATION VENDEUR
     =========================
     */
-
     if (
       produit.vendeur.toString() !==
       req.user.id
     ) {
-
       return res.status(403).json({
-
         message:
           "Vous n'êtes pas autorisé à modifier ce produit.",
-
       });
-
     }
-
 
     /*
     =========================
     IMAGES
     =========================
     */
-
     let imageUrls =
       produit.images || [];
-
 
     if (
       req.files &&
       req.files.length > 0
     ) {
-
       imageUrls = [];
 
-
       for (const file of req.files) {
-
         const result =
           await new Promise(
             (resolve, reject) => {
-
               const stream =
                 cloudinary.uploader.upload_stream(
-
                   {
                     folder:
                       "agriconnect/products",
                   },
-
                   (error, result) => {
-
                     if (error) {
-
                       reject(error);
-
                     } else {
-
                       resolve(result);
-
                     }
-
                   }
-
                 );
-
 
               streamifier
                 .createReadStream(
                   file.buffer
                 )
                 .pipe(stream);
-
             }
           );
-
 
         imageUrls.push(
           result.secure_url
         );
-
       }
-
     }
-
 
     /*
     =========================
     DONNÉES
     =========================
     */
-
     const {
       nom,
       description,
@@ -643,122 +612,103 @@ const updateProduct = async (req, res) => {
       localisation,
     } = req.body;
 
-
     /*
     =========================
     VALIDATION VENTE
     =========================
     */
-
     const erreurVente =
       validerVente({
-
         typeVente:
           typeVente ||
           produit.typeVente,
-
         unite:
           unite ||
           produit.unite,
 
         quantiteParLot:
           quantiteParLot,
-
       });
-
 
     if (erreurVente) {
-
       return res.status(400).json({
-
         message: erreurVente,
-
       });
-
     }
-
 
     /*
     =========================
     MISE À JOUR
     =========================
     */
-
     produit.nom =
       nom?.trim() ||
       produit.nom;
-
     produit.description =
       description?.trim() ||
       produit.description;
-
     produit.categorie =
       categorie?.trim() ||
       produit.categorie;
-
     produit.typeVente =
       typeVente ||
       produit.typeVente;
-
     produit.prix =
       prix !== undefined
         ? Number(prix)
         : produit.prix;
-
     produit.unite =
       unite?.trim() ||
       produit.unite;
-
     produit.quantiteParLot =
       produit.typeVente === "lot"
         ? Number(
             quantiteParLot
           )
         : null;
-
     produit.quantite =
       quantite !== undefined
         ? Number(quantite)
         : produit.quantite;
-
     produit.localisation =
       localisation?.trim() ||
       produit.localisation;
-
     produit.images =
       imageUrls;
-
     produit.image =
       imageUrls.length > 0
         ? imageUrls[0]
         : "";
 
-
     await produit.save();
 
+    // Enregistrer la modification dans l'historique
+try {
+  await Activity.create({
+    type: "produit_modifie",
+    message: `${req.user.nom || "Un vendeur"} a modifié le produit : ${produit.nom}.`,
+    user: req.user._id || req.user.id,
+  });
+} catch (activityError) {
+  console.error(
+    "Erreur enregistrement activité modification :",
+    activityError
+  );
+}
 
     res.status(200).json({
-
       message:
         "Produit modifié avec succès",
-
       produit,
-
     });
-
   } catch (error) {
-
     console.error(
       "Erreur modification produit :",
       error
     );
-
     res.status(500).json({
-
       message: error.message,
-
     });
-
   }
 };
 

@@ -186,6 +186,7 @@ function AdminDashboard() {
         {activity.type === "produit_cree" && <FaProductHunt />}
         {activity.type === "utilisateur_inscrit" && <FaUsers />}
         {activity.type === "commande_statut_modifie" && <GiCardboardBox />}
+        {activity.type === "produit_modifie" && <FaProductHunt />}
         {" "}{activity.message}
       </span>
 
