@@ -139,19 +139,23 @@ try {
     });
 
   } catch (error) {
-  console.error("========== ERREUR PAYDUNYA ==========");
-  console.error("Message :", error.message);
-  console.error("Données PayDunya :", error.data);
-  console.error("Réponse :", error.response);
-  console.error("Stack :", error.stack);
-  console.error("======================================");
+    console.error(
+      "Erreur création paiement PayDunya :",
+      error
+    );
 
-  return res.status(500).json({
-    message: "Erreur lors de la création du paiement.",
-    error: error.message,
-    details: error.data || error.response?.body || null,
-  });
-}
+    console.error(
+      "Réponse PayDunya :",
+      error.data
+    );
+
+    return res.status(500).json({
+      message:
+        "Erreur lors de la création du paiement.",
+      error: error.message,
+      paydunya: error.data || null,
+    });
+  }
 };
 
 
