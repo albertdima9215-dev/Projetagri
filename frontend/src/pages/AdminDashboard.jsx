@@ -191,6 +191,8 @@ function AdminDashboard() {
         {activity.type === "commande_creee" && <GiCardboardBox />}
         {activity.type === "commande_statut_modifie" && <MdWatchLater />}
         {activity.type === "commande_annulee" && <GiCancel />}
+        {activity.type === "paiement_initie" && <FaCreditCard />}
+        {activity.type === "paiement_confirme" && <GiReceiveMoney />}
         {" "}{activity.message}
       </span>
 
