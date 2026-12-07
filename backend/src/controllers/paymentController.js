@@ -139,20 +139,24 @@ try {
     });
 
   } catch (error) {
-  console.error("========== ERREUR PAYDUNYA ==========");
-  console.error("Message :", error.message);
-  console.error("Données PayDunya :", error.data);
-  console.error("Réponse :", error.response);
-  console.error("Stack :", error.stack);
-  console.error("======================================");
+    console.error(
+      "Erreur création paiement PayDunya :",
+      error
+    );
 
-  return res.status(500).json({
-    message: "Erreur lors de la création du paiement.",
-    error: error.message,
-    details: error.data || error.response?.body || null,
-  });
-}
+    console.error(
+      "Réponse PayDunya :",
+      error.data
+    );
 
+    return res.status(500).json({
+      message:
+        "Erreur lors de la création du paiement.",
+      error: error.message,
+      paydunya: error.data || null,
+    });
+  }
+};
 
 // ======================================================
 // RETOUR APRÈS PAIEMENT
@@ -284,39 +288,85 @@ const paymentCallback = async (req, res) => {
 
 // Vérifier le statut d'un paiement PayDunya
 
-if (invoice.status === "completed") {
+const verifyPaymentStatus = async (req, res) => {
+  try {
+    const { token } = req.params;
 
-  // Vérifier si le paiement était déjà confirmé
-  const paiementDejaConfirme =
-    commande.statutPaiement === "Payé";
-
-  commande.statutPaiement = "Payé";
-
-  commande.statut = "En attente";
-
-  await commande.save();
-
-  // Éviter les activités en double
-  if (!paiementDejaConfirme) {
-    try {
-      await Activity.create({
-        type: "paiement_confirme",
-        message: `Le paiement de ${commande.montant.toLocaleString("fr-FR")} FCFA a été confirmé pour la commande ${commande._id}.`,
-        user: commande.acheteur,
+    if (!token) {
+      return res.status(400).json({
+        message: "Token de paiement manquant.",
       });
-    } catch (activityError) {
-      console.error(
-        "Erreur enregistrement activité confirmation paiement :",
-        activityError
+    }
+
+    console.log("========== VERIFICATION PAIEMENT ==========");
+    console.log("Token reçu :", token);
+
+    const invoice = new paydunya.CheckoutInvoice(setup, store);
+
+    await invoice.confirm(token);
+
+    console.log("Statut PayDunya :", invoice.status);
+    console.log("Réponse PayDunya :", invoice.responseText);
+
+    const commande = await Order.findOne({
+      tokenPaiement: token,
+    }).populate("produit");
+
+    if (!commande) {
+      return res.status(404).json({
+        message: "Commande associée à ce paiement introuvable.",
+      });
+    }
+
+    if (invoice.status === "completed") {
+      const paiementDejaConfirme =
+        commande.statutPaiement === "Payé";
+
+      commande.statutPaiement = "Payé";
+      commande.statut = "En attente";
+
+      await commande.save();
+
+      if (!paiementDejaConfirme) {
+        try {
+          await Activity.create({
+            type: "paiement_confirme",
+            message: `Le paiement de ${commande.montant.toLocaleString("fr-FR")} FCFA a été confirmé pour la commande ${commande._id}.`,
+            user: commande.acheteur,
+          });
+        } catch (activityError) {
+          console.error(
+            "Erreur enregistrement activité confirmation paiement :",
+            activityError
+          );
+        }
+      }
+
+      console.log(
+        "Paiement confirmé pour la commande :",
+        commande._id
       );
     }
-  }
 
-  console.log(
-    "Paiement confirmé pour la commande :",
-    commande._id
-  );
-}
+    return res.status(200).json({
+      success: true,
+      paymentStatus: invoice.status,
+      message: invoice.responseText,
+      order: commande,
+    });
+
+  } catch (error) {
+    console.error(
+      "Erreur vérification paiement PayDunya :",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Erreur lors de la vérification du paiement.",
+      error: error.message,
+    });
+  }
+};
 
 
 module.exports = {
