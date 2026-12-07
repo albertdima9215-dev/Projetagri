@@ -362,7 +362,7 @@ const verifyPaymentStatus = async (req, res) => {
     });
   }
 };
-
+};
 
 module.exports = {
   createPayment,
