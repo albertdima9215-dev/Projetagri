@@ -152,6 +152,7 @@ try {
     details: error.data || error.response?.body || null,
   });
 }
+};
 
 
 // ======================================================
