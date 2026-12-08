@@ -251,152 +251,227 @@ const getSellerOrders = async (req, res) => {
   }
 };
 
+
 const updateOrderStatus = async (req, res) => {
   try {
+    // =========================
+    // RECHERCHER LA COMMANDE
+    // =========================
+
     const commande = await Order.findById(req.params.id);
 
     if (!commande) {
       return res.status(404).json({
-        message: "Commande introuvable",
+        message: "Commande introuvable.",
       });
     }
 
     const ancienStatut = commande.statut;
     const nouveauStatut = req.body.statut;
 
+    // =========================
+    // VÉRIFICATION DU VENDEUR
+    // =========================
+
     if (commande.vendeur.toString() !== req.user.id) {
       return res.status(403).json({
-        message: "Action non autorisée",
+        message: "Action non autorisée.",
       });
     }
 
-    if (commande.statut === "Livrée" && req.body.statut === "Annulée") {
-  return res.status(400).json({
-    message: "Une commande déjà livrée ne peut plus être annulée.",
-  });
-}
+    // =========================
+    // VALIDATION DU STATUT
+    // =========================
 
-if (commande.statut === "Livrée" && req.body.statut !== "Livrée") {
-  return res.status(400).json({
-    message: "Une commande livrée ne peut plus être modifiée.",
-  });
-}
+    const statutsAutorises = [
+      "En attente",
+      "Confirmée",
+      "Expédiée",
+      "Livrée",
+      "Annulée",
+    ];
 
-    if (commande.statut === "Annulée") {
-  return res.status(400).json({
-    message: "Une commande annulée ne peut plus être modifiée.",
-  });
-}
+    if (!statutsAutorises.includes(nouveauStatut)) {
+      return res.status(400).json({
+        message: "Statut de commande invalide.",
+      });
+    }
 
-    // Remettre le stock si la commande est annulée
+    if (ancienStatut === "Livrée") {
+      return res.status(400).json({
+        message: "Une commande livrée ne peut plus être modifiée.",
+      });
+    }
+
+    if (ancienStatut === "Annulée") {
+      return res.status(400).json({
+        message: "Une commande annulée ne peut plus être modifiée.",
+      });
+    }
+
+    // =========================
+    // RESTAURATION DU STOCK
+    // SI LA COMMANDE EST ANNULÉE
+    // =========================
+
     if (
-  nouveauStatut === "Annulée" &&
-  ancienStatut !== "Annulée" &&
-  ancienStatut !== "Livrée"
-) {
-  const produit = await Product.findById(commande.produit);
+      nouveauStatut === "Annulée" &&
+      ancienStatut !== "Annulée" &&
+      ancienStatut !== "Livrée"
+    ) {
+      const produit = await Product.findById(commande.produit);
 
-  if (produit) {
-    produit.quantite += commande.quantite;
-    await produit.save();
-  }
-}
+      if (produit) {
+        produit.quantite += commande.quantite;
+        await produit.save();
+      }
+    }
 
-commande.statut = nouveauStatut;
+    // =========================
+    // MISE À JOUR DU STATUT
+    // =========================
 
-    if (req.body.numeroSuivi) {
+    commande.statut = nouveauStatut;
+
+    if (req.body.numeroSuivi !== undefined) {
       commande.numeroSuivi = req.body.numeroSuivi;
     }
 
-    if (req.body.statut === "Expédiée") {
+    if (
+      nouveauStatut === "Expédiée" &&
+      ancienStatut !== "Expédiée"
+    ) {
       commande.dateExpedition = new Date();
     }
 
-    if (req.body.statut === "Livrée") {
+    if (
+      nouveauStatut === "Livrée" &&
+      ancienStatut !== "Livrée"
+    ) {
       commande.dateLivraison = new Date();
     }
 
     await commande.save();
 
     // =========================
-// HISTORIQUE ACTIVITÉ
-// =========================
+    // HISTORIQUE DES ACTIVITÉS
+    // =========================
 
-if (ancienStatut !== nouveauStatut) {
-  try {
-    await Activity.create({
-      type: "commande_statut_modifie",
-      message: `Le statut d'une commande est passé de "${ancienStatut}" à "${nouveauStatut}".`,
-      user: req.user._id || req.user.id,
+    if (ancienStatut !== nouveauStatut) {
+      try {
+        await Activity.create({
+          type: "commande_statut_modifie",
+          message: `Le statut d'une commande est passé de "${ancienStatut}" à "${nouveauStatut}".`,
+          user: req.user._id || req.user.id,
+        });
+      } catch (activityError) {
+        console.error(
+          "Erreur enregistrement activité statut commande :",
+          activityError.message
+        );
+      }
+    }
+
+    // =========================
+    // NOTIFICATION EN BASE DE DONNÉES
+    // =========================
+
+    try {
+      await Notification.create({
+        utilisateur: commande.acheteur,
+        titre: "Commande mise à jour",
+        message: `Votre commande est maintenant : ${nouveauStatut}.`,
+        lien: "/my-orders",
+      });
+    } catch (notificationError) {
+      console.error(
+        "Erreur notification commande :",
+        notificationError.message
+      );
+    }
+
+    // =========================
+    // NOTIFICATION EN TEMPS RÉEL
+    // =========================
+
+    try {
+      const io = req.app.get("io");
+      const users = req.app.get("users") || {};
+
+      if (io) {
+        let acheteurSocket = null;
+
+        // Prise en charge d'un objet ou d'une Map
+        if (users instanceof Map) {
+          acheteurSocket = users.get(
+            commande.acheteur.toString()
+          );
+        } else {
+          acheteurSocket = users[
+            commande.acheteur.toString()
+          ];
+        }
+
+        if (acheteurSocket) {
+          io.to(acheteurSocket).emit("newNotification", {
+            titre: "Commande mise à jour",
+            message: `Votre commande est maintenant : ${nouveauStatut}.`,
+          });
+        }
+      }
+    } catch (socketError) {
+      console.error(
+        "Erreur notification temps réel :",
+        socketError.message
+      );
+    }
+
+    // =========================
+    // NOTIFICATION PUSH
+    // =========================
+
+    try {
+      const pushSub = await PushSubscription.findOne({
+        utilisateur: commande.acheteur,
+      });
+
+      if (pushSub) {
+        await webpush.sendNotification(
+          pushSub.subscription,
+          JSON.stringify({
+            title: "Commande mise à jour",
+            body: `Votre commande est maintenant : ${nouveauStatut}.`,
+          })
+        );
+      }
+    } catch (pushError) {
+      console.error(
+        "Erreur notification push :",
+        pushError.message
+      );
+    }
+
+    // =========================
+    // RÉPONSE AU FRONTEND
+    // =========================
+
+    return res.status(200).json({
+      message: "Statut mis à jour avec succès.",
+      commande,
     });
-  } catch (activityError) {
+
+  } catch (error) {
     console.error(
-      "Erreur enregistrement activité statut commande :",
-      activityError
+      "Erreur modification statut commande :",
+      error
     );
-  }
-}
 
-    await Notification.create({
-      utilisateur: commande.acheteur,
-      titre: "Commande mise à jour",
-      message: `Votre commande est maintenant : ${commande.statut}.`,
-      lien: "/my-orders",
-    });
-
-    
-    
-// =========================
-// NOTIFICATION EN TEMPS RÉEL
-// =========================
-
-const io = req.app.get("io");
-const users = req.app.get("users") || {};
-
-if (io) {
-  const acheteurSocket = users[commande.acheteur.toString()];
-
-  if (acheteurSocket) {
-    io.to(acheteurSocket).emit("newNotification", {
-      titre: "Commande mise à jour",
-      message: `Votre commande est maintenant : ${commande.statut}`,
+    return res.status(500).json({
+      message: error.message || "Erreur lors de la modification du statut.",
     });
   }
-}
+};
 
-// =========================
-// NOTIFICATION PUSH
-// =========================
-
-try {
-  const pushSub = await PushSubscription.findOne({
-    utilisateur: commande.acheteur,
-  });
-
-  if (pushSub) {
-    await webpush.sendNotification(
-      pushSub.subscription,
-      JSON.stringify({
-        title: "Commande mise à jour",
-        body: `Votre commande est maintenant : ${commande.statut}`,
-      })
-    );
-  }
-} catch (pushError) {
-  console.error(
-    "Erreur notification push :",
-    pushError.message
-  );
-}
-
-// =========================
-// RÉPONSE
-// =========================
-
-return res.status(200).json({
-  message: "Statut mis à jour",
-  commande,
-});
 
 const PDFDocument = require("pdfkit");
 
