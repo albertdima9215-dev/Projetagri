@@ -8,6 +8,7 @@ import {
 import api from "../services/api";
 import socket from "../services/socket";
 import "../css/messages.css";
+import { useSearchParams } from "react-router-dom";
 
 function Messages() {
   const [conversations, setConversations] = useState([]);
@@ -25,6 +26,11 @@ function Messages() {
 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+
+  const [searchParams] = useSearchParams();
+
+  const conversationIdFromUrl =
+  searchParams.get("conversationId");
 
   // Empêche plusieurs requêtes messages simultanées
   const messagesRequestRunning = useRef(false);
@@ -196,6 +202,22 @@ useEffect(() => {
   useEffect(() => {
     fetchConversations();
   }, [fetchConversations]);
+
+
+ useEffect(() => {
+  if (!conversationIdFromUrl || conversations.length === 0) {
+    return;
+  }
+
+  const conversationExiste = conversations.some(
+    (conv) => conv._id === conversationIdFromUrl
+  );
+
+  if (conversationExiste) {
+    setSelectedConversation(conversationIdFromUrl);
+    setMessages([]);
+  }
+}, [conversationIdFromUrl, conversations]); 
 
   // ==================================================
   // ACTUALISATION AUTOMATIQUE

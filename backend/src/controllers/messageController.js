@@ -100,7 +100,7 @@ if (io) {
   utilisateur: destinataireId,
   titre: "Nouveau message",
   message: `Vous avez reçu un nouveau message.`,
-  lien: `/messages/${conversation._id}`,
+  lien: `/messages?conversationId=${conversation._id}`,
   type: "message",
 });
 

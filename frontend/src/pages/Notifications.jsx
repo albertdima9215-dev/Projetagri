@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import socket from "../services/socket";
 import "../css/notifications.css";
 
-// Icons
 import { GiCardboardBox } from "react-icons/gi";
 import {
   FaHeart,
@@ -16,10 +16,7 @@ import { MdDeleteForever } from "react-icons/md";
 
 function Notifications() {
   const [notifications, setNotifications] = useState([]);
-
-  // ==================================================
-  // RÉCUPÉRER LES NOTIFICATIONS
-  // ==================================================
+  const navigate = useNavigate();
 
   const fetchNotifications = async () => {
     try {
@@ -37,71 +34,36 @@ function Notifications() {
         Array.isArray(res.data) ? res.data : []
       );
     } catch (error) {
-      console.error(
-        "Erreur récupération notifications :",
-        error
-      );
+      console.error("Erreur récupération notifications :", error);
     }
   };
-
-  // ==================================================
-  // CHARGEMENT INITIAL
-  // ==================================================
 
   useEffect(() => {
     fetchNotifications();
   }, []);
 
-  // ==================================================
-  // NOTIFICATIONS EN TEMPS RÉEL
-  // ==================================================
-
   useEffect(() => {
     const handleNewNotification = (notification) => {
-      console.log(
-        "🔔 Nouvelle notification reçue :",
-        notification
-      );
-
       if (!notification?._id) return;
 
       setNotifications((prev) => {
-        // Éviter les doublons
-        const existe = prev.some(
-          (n) => n._id === notification._id
-        );
-
-        if (existe) {
+        if (prev.some((n) => n._id === notification._id)) {
           return prev;
         }
 
-        // Nouvelle notification en haut
         return [
-          {
-            ...notification,
-            lu: false,
-          },
+          { ...notification, lu: false },
           ...prev,
         ];
       });
     };
 
-    socket.on(
-      "newNotification",
-      handleNewNotification
-    );
+    socket.on("newNotification", handleNewNotification);
 
     return () => {
-      socket.off(
-        "newNotification",
-        handleNewNotification
-      );
+      socket.off("newNotification", handleNewNotification);
     };
   }, []);
-
-  // ==================================================
-  // MARQUER UNE NOTIFICATION COMME LUE
-  // ==================================================
 
   const markAsRead = async (id) => {
     try {
@@ -118,52 +80,59 @@ function Notifications() {
       );
 
       setNotifications((prev) =>
-        prev.map((notification) =>
-          notification._id === id
-            ? {
-                ...notification,
-                lu: true,
-              }
-            : notification
+        prev.map((n) =>
+          n._id === id ? { ...n, lu: true } : n
         )
       );
     } catch (error) {
-      console.error(
-        "Erreur marquage notification :",
-        error
-      );
+      console.error("Erreur marquage notification :", error);
     }
   };
 
-  // ==================================================
-  // ICONES
-  // ==================================================
+  // OUVRIR UNE NOTIFICATION
+  const handleNotificationClick = async (notification) => {
+    if (!notification?._id) return;
+
+    if (!notification.lu) {
+      await markAsRead(notification._id);
+    }
+
+    // Notification de message
+    if (notification.type === "message") {
+      const conversationId = notification.conversationId ||
+        notification.lien?.match(/\/messages\/([a-f0-9]{24})/i)?.[1];
+
+      if (conversationId) {
+        navigate(`/messages?conversationId=${conversationId}`);
+      } else {
+        navigate("/messages");
+      }
+
+      return;
+    }
+
+    // Autres notifications avec lien
+    if (notification.lien) {
+      navigate(notification.lien);
+    }
+  };
 
   const getIcon = (type) => {
     switch (type) {
       case "commande":
         return <GiCardboardBox />;
-
       case "message":
         return <FaMessage />;
-
       case "favori":
         return <FaHeart />;
-
       case "avis":
         return "⭐";
-
       case "livraison":
         return <FaCar />;
-
       default:
         return <IoIosNotifications />;
     }
   };
-
-  // ==================================================
-  // FORMAT DATE
-  // ==================================================
 
   const formatTime = (date) => {
     if (!date) return "";
@@ -172,44 +141,17 @@ function Notifications() {
       (Date.now() - new Date(date)) / 1000
     );
 
-    if (seconds < 60) {
-      return "À l'instant";
-    }
+    if (seconds < 60) return "À l'instant";
+    if (seconds < 3600) return `Il y a ${Math.floor(seconds / 60)} min`;
+    if (seconds < 86400) return `Il y a ${Math.floor(seconds / 3600)} h`;
+    if (seconds < 604800) return `Il y a ${Math.floor(seconds / 86400)} j`;
 
-    if (seconds < 3600) {
-      return `Il y a ${Math.floor(
-        seconds / 60
-      )} min`;
-    }
-
-    if (seconds < 86400) {
-      return `Il y a ${Math.floor(
-        seconds / 3600
-      )} h`;
-    }
-
-    if (seconds < 604800) {
-      return `Il y a ${Math.floor(
-        seconds / 86400
-      )} j`;
-    }
-
-    return new Date(date).toLocaleDateString(
-      "fr-FR"
-    );
+    return new Date(date).toLocaleDateString("fr-FR");
   };
 
-  // ==================================================
-  // NOTIFICATIONS NON LUES
-  // ==================================================
-
   const unreadCount = notifications.filter(
-    (notification) => !notification.lu
+    (n) => !n.lu
   ).length;
-
-  // ==================================================
-  // TOUT MARQUER COMME LU
-  // ==================================================
 
   const markAllAsRead = async () => {
     try {
@@ -226,97 +168,54 @@ function Notifications() {
       );
 
       setNotifications((prev) =>
-        prev.map((notification) => ({
-          ...notification,
-          lu: true,
-        }))
+        prev.map((n) => ({ ...n, lu: true }))
       );
     } catch (error) {
-      console.error(
-        "Erreur marquage notifications :",
-        error
-      );
+      console.error("Erreur marquage notifications :", error);
     }
   };
-
-  // ==================================================
-  // SUPPRIMER UNE NOTIFICATION
-  // ==================================================
 
   const deleteNotification = async (id) => {
     try {
       const token = localStorage.getItem("token");
 
-      await api.delete(
-        `/notifications/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      await api.delete(`/notifications/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       setNotifications((prev) =>
-        prev.filter(
-          (notification) =>
-            notification._id !== id
-        )
+        prev.filter((n) => n._id !== id)
       );
     } catch (error) {
-      console.error(
-        "Erreur suppression notification :",
-        error
-      );
+      console.error("Erreur suppression notification :", error);
     }
   };
 
-  // ==================================================
-  // SUPPRIMER TOUTES LES NOTIFICATIONS
-  // ==================================================
-
   const clearAllNotifications = async () => {
-    if (
-      !window.confirm(
-        "Supprimer toutes les notifications ?"
-      )
-    ) {
+    if (!window.confirm("Supprimer toutes les notifications ?")) {
       return;
     }
 
     try {
       const token = localStorage.getItem("token");
 
-      await api.delete(
-        "/notifications/clear/all",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      await api.delete("/notifications/clear/all", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       setNotifications([]);
     } catch (error) {
-      console.error(
-        "Erreur suppression notifications :",
-        error
-      );
+      console.error("Erreur suppression notifications :", error);
     }
   };
 
-  // ==================================================
-  // AFFICHAGE
-  // ==================================================
-
   return (
     <div className="notifications-container">
-
-      {/* ==========================================
-          HEADER
-      ========================================== */}
-
       <div className="notifications-header">
-
         <div>
           <h1>
             Notifications
@@ -335,16 +234,10 @@ function Notifications() {
             </p>
           )}
         </div>
-
       </div>
-
-      {/* ==========================================
-          ACTIONS
-      ========================================== */}
 
       {notifications.length > 0 && (
         <div className="notifications-actions">
-
           {unreadCount > 0 && (
             <button
               className="read-all-btn"
@@ -362,110 +255,60 @@ function Notifications() {
             <MdDeleteForever />
             Vider toutes les notifications
           </button>
-
         </div>
       )}
-
-      {/* ==========================================
-          AUCUNE NOTIFICATION
-      ========================================== */}
 
       {notifications.length === 0 ? (
-
         <div className="empty-notifications">
-
           <IoIosNotifications />
-
-          <h2>
-            Aucune notification
-          </h2>
-
+          <h2>Aucune notification</h2>
           <p>
-            Vous serez informé ici de vos
-            nouvelles commandes et messages.
+            Vous serez informé ici de vos nouvelles commandes et messages.
           </p>
-
         </div>
-
       ) : (
-
-        /* ==========================================
-           LISTE
-        ========================================== */
-
         <div className="notifications-list">
-
-          {notifications.map(
-            (notification) => (
-
-              <div
-                key={notification._id}
-                className={`notification-card ${
-                  notification.lu
-                    ? "read"
-                    : "unread"
-                }`}
-                onClick={() => {
-                  if (!notification.lu) {
-                    markAsRead(
-                      notification._id
-                    );
-                  }
-                }}
-              >
-
-                {/* ICONE */}
-
-                <div className="notification-icon">
-                  {getIcon(
-                    notification.type
-                  )}
-                </div>
-
-                {/* CONTENU */}
-
-                <div className="notification-content">
-
-                  <h2>
-                    {notification.titre}
-                  </h2>
-
-                  <p>
-                    {notification.message}
-                  </p>
-
-                  <small>
-                    {formatTime(
-                      notification.createdAt
-                    )}
-                  </small>
-
-                </div>
-
-                {/* SUPPRIMER */}
-
-                <button
-                  className="delete-notif-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-
-                    deleteNotification(
-                      notification._id
-                    );
-                  }}
-                  aria-label="Supprimer la notification"
-                >
-                  <MdDeleteForever />
-                </button>
-
+          {notifications.map((notification) => (
+            <div
+              key={notification._id}
+              className={`notification-card ${
+                notification.lu ? "read" : "unread"
+              }`}
+              onClick={() => handleNotificationClick(notification)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleNotificationClick(notification);
+                }
+              }}
+            >
+              <div className="notification-icon">
+                {getIcon(notification.type)}
               </div>
 
-            )
-          )}
+              <div className="notification-content">
+                <h2>{notification.titre}</h2>
+                <p>{notification.message}</p>
+                <small>
+                  {formatTime(notification.createdAt)}
+                </small>
+              </div>
 
+              <button
+                className="delete-notif-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteNotification(notification._id);
+                }}
+                aria-label="Supprimer la notification"
+              >
+                <MdDeleteForever />
+              </button>
+            </div>
+          ))}
         </div>
       )}
-
     </div>
   );
 }
