@@ -344,41 +344,59 @@ if (ancienStatut !== nouveauStatut) {
       lien: "/my-orders",
     });
 
-    const io = req.app.get("io");
-    const users = req.app.get("users");
+    
+    
+// =========================
+// NOTIFICATION EN TEMPS RÉEL
+// =========================
 
-    const acheteurSocket = users[commande.acheteur.toString()];
+const io = req.app.get("io");
+const users = req.app.get("users") || {};
 
-    if (acheteurSocket) {                   io.to(acheteurSocket).emit("newNotification",     {
-        titre: "Commande mise à jour",
-        message: `Votre commande est maintenant : ${commande.statut}`,
-      });
-    }
-    res.status(200).json({
-      message: "Statut mis à jour",
-      commande,
-    });
+if (io) {
+  const acheteurSocket = users[commande.acheteur.toString()];
 
-    const pushSub = await                         PushSubscription.findOne({
-  utilisateur: commande.acheteur,
-    });
-
-    if (pushSub) {
-      await webpush.sendNotification(
-      pushSub.subscription,
-        JSON.stringify({
-          title: "Commande mise à jour",
-          body: `Votre commande est maintenant : ${commande.statut}`,
-        })
-      );
-    }
-
-  } catch (error) {
-    res.status(500).json({
-      message: error.message,
+  if (acheteurSocket) {
+    io.to(acheteurSocket).emit("newNotification", {
+      titre: "Commande mise à jour",
+      message: `Votre commande est maintenant : ${commande.statut}`,
     });
   }
-};
+}
+
+// =========================
+// NOTIFICATION PUSH
+// =========================
+
+try {
+  const pushSub = await PushSubscription.findOne({
+    utilisateur: commande.acheteur,
+  });
+
+  if (pushSub) {
+    await webpush.sendNotification(
+      pushSub.subscription,
+      JSON.stringify({
+        title: "Commande mise à jour",
+        body: `Votre commande est maintenant : ${commande.statut}`,
+      })
+    );
+  }
+} catch (pushError) {
+  console.error(
+    "Erreur notification push :",
+    pushError.message
+  );
+}
+
+// =========================
+// RÉPONSE
+// =========================
+
+return res.status(200).json({
+  message: "Statut mis à jour",
+  commande,
+});
 
 const PDFDocument = require("pdfkit");
 
