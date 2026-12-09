@@ -33,7 +33,7 @@ function Messages() {
   searchParams.get("conversationId");
 
   // Empêche plusieurs requêtes messages simultanées
-  const messagesRequestRunning = useRef(false);
+  const messagesRequestId = useRef(0);
 
   // Référence de la zone de messages
   const messagesListRef = useRef(null);
@@ -100,53 +100,57 @@ function Messages() {
   // ==================================================
   // RÉCUPÉRER LES MESSAGES
   // ==================================================
-
   const fetchMessages = useCallback(
-    async (conversationId, silent = false) => {
-      if (!conversationId) return;
+  async (conversationId, silent = false) => {
+    if (!conversationId) return;
 
-      // Évite les requêtes qui se chevauchent
-      if (messagesRequestRunning.current) return;
+    // Identifiant unique pour chaque requête
+    const requestId = ++messagesRequestId.current;
 
-      try {
-        const token = localStorage.getItem("token");
+    try {
+      const token = localStorage.getItem("token");
 
-        if (!token) return;
+      if (!token) return;
 
-        messagesRequestRunning.current = true;
+      if (!silent) {
+        setLoadingMessages(true);
+      }
 
-        if (!silent) {
-          setLoadingMessages(true);
+      const res = await api.get(
+        `/messages/${conversationId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
+      );
 
-        const res = await api.get(
-          `/messages/${conversationId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+      // Ignorer les anciennes requêtes terminées en retard
+      if (requestId !== messagesRequestId.current) {
+        return;
+      }
 
-        setMessages(res.data || []);
-        setError("");
+      setMessages(
+        Array.isArray(res.data) ? res.data : []
+      );
 
-      } catch (error) {
+      setError("");
+
+    } catch (error) {
+      if (requestId === messagesRequestId.current) {
         console.error(
           "Erreur récupération messages :",
           error.response?.data || error.message
         );
-      } finally {
-        messagesRequestRunning.current = false;
-
-        if (!silent) {
-          setLoadingMessages(false);
-        }
       }
-    },
-    []
-  );
-
+    } finally {
+      if (requestId === messagesRequestId.current) {
+        setLoadingMessages(false);
+      }
+    }
+  },
+  []
+);
   // ==================================================
 // MESSAGES EN TEMPS RÉEL AVEC SOCKET.IO
 // ==================================================
@@ -264,30 +268,33 @@ useEffect(() => {
   // SÉLECTION CONVERSATION
   // ==================================================
 
-  const handleSelectConversation = (
-    conversationId
-  ) => {
-    if (!conversationId) return;
+  const handleSelectConversation = (conversationId) => {
+  if (!conversationId) return;
 
-    setSelectedConversation(conversationId);
-    setMessages([]);
+  // Invalider les anciennes requêtes
+  messagesRequestId.current++;
 
-    // Sur mobile, on affiche le chat
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
+  setMessages([]);
+  setSelectedConversation(conversationId);
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth",
+  });
+};
 
   // ==================================================
   // RETOUR MOBILE
   // ==================================================
 
   const handleBackToConversations = () => {
-    setSelectedConversation(null);
-    setMessages([]);
-    setContenu("");
-  };
+  messagesRequestId.current++;
+
+  setSelectedConversation(null);
+  setMessages([]);
+  setContenu("");
+  setLoadingMessages(false);
+};
 
   // ==================================================
   // DESTINATAIRE
