@@ -207,8 +207,8 @@ useEffect(() => {
     fetchConversations();
   }, [fetchConversations]);
 
-
- useEffect(() => {
+  
+  useEffect(() => {
   if (!conversationIdFromUrl || conversations.length === 0) {
     return;
   }
@@ -217,11 +217,18 @@ useEffect(() => {
     (conv) => conv._id === conversationIdFromUrl
   );
 
-  if (conversationExiste) {
+  if (
+    conversationExiste &&
+    selectedConversation !== conversationIdFromUrl
+  ) {
     setSelectedConversation(conversationIdFromUrl);
     setMessages([]);
   }
-}, [conversationIdFromUrl, conversations]); 
+}, [
+  conversationIdFromUrl,
+  conversations,
+  selectedConversation,
+]);
 
   // ==================================================
   // ACTUALISATION AUTOMATIQUE
@@ -416,10 +423,6 @@ useEffect(() => {
       }
 
       // Synchronisation backend
-      await fetchMessages(
-        selectedConversation,
-        true
-      );
 
       await fetchConversations(true);
 

@@ -117,7 +117,7 @@ if (io) {
 
     res.status(201).json({
       message: "Message envoyé avec succès",
-      data: message,
+      data: messagePopulate,
       dejaEnvoye: false,
       conversationId: conversation._id,
     });
