@@ -24,7 +24,9 @@ const getDashboard = async (req, res) => {
 
     const totalProducts = await Product.countDocuments();
 
-    const totalSellers = await User.countDocuments({ role: 'vendeur' });
+    const totalSellers = await User.countDocuments({
+      role: "vendeur",
+    });
 
     const totalOrders = await Order.countDocuments();
 
@@ -40,10 +42,12 @@ const getDashboard = async (req, res) => {
       statut: "Annulée",
     });
 
-    const totalRevenue = await Order.aggregate([
+    // Calcul du chiffre d'affaires des ventes livrées et payées
+    const ventes = await Order.aggregate([
       {
         $match: {
           statut: "Livrée",
+          statutPaiement: "Payé",
         },
       },
       {
@@ -56,7 +60,18 @@ const getDashboard = async (req, res) => {
       },
     ]);
 
-    res.json({
+    // Chiffre d'affaires total
+    const totalSales = ventes.length > 0
+      ? ventes[0].total
+      : 0;
+
+    // Commission de 5 % pour AgriConnect
+    const totalRevenue = Math.round(totalSales * 0.05);
+
+    // Montant revenant aux vendeurs avant leurs autres frais
+    const sellerRevenue = totalSales - totalRevenue;
+
+    res.status(200).json({
       totalUsers,
       totalProducts,
       totalSellers,
@@ -64,18 +79,23 @@ const getDashboard = async (req, res) => {
       deliveredOrders,
       pendingOrders,
       cancelledOrders,
-      totalRevenue:
-        totalRevenue.length > 0
-          ? totalRevenue[0].total
-          : 0,
+
+      totalSales,
+      totalRevenue,
+      sellerRevenue,
+
+      commissionRate: 5,
     });
 
   } catch (error) {
+    console.error("Erreur tableau de bord :", error);
+
     res.status(500).json({
       message: error.message,
     });
   }
 };
+
 
 // Tous les utilisateurs
 const getUsers = async (req, res) => {

@@ -32,8 +32,14 @@ import {
 function AdminDashboard() {
   const [stats, setStats] = useState({
     totalUsers: 0,
+    totalSellers: 0,
     totalProducts: 0,
     totalOrders: 0,
+    totalSales: 0,
+    totalRevenue: 0,
+    deliveredOrders: 0,
+    pendingOrders: 0,
+    cancelledOrders: 0,
   });
 
   const [activities, setActivities] = useState([]);
@@ -227,12 +233,38 @@ function AdminDashboard() {
           <h2><GiCardboardBox /> Commandes</h2>
           <p>{stats.totalOrders}</p>
         </div>
-
+        
+        {/* Chiffre d'affaires total */}
         <div className="stat-card">
-          <h2><GiReceiveMoney /> Revenus</h2>
+          <h2>
+            <GiReceiveMoney /> Chiffre d'affaires total
+          </h2>
           <p>
-            {stats.totalRevenue?.toLocaleString("fr-FR")} FCFA
+            {(stats.totalSales || 0).toLocaleString("fr-FR")} FCFA
           </p>
+          <small>Ventes livrées et payées</small>
+        </div>
+
+        {/* Commission AgriConnect */}
+        <div className="stat-card">
+          <h2>
+            <GiTakeMyMoney /> Revenus AgriConnect
+          </h2>
+          <p>
+            {(stats.totalRevenue || 0).toLocaleString("fr-FR")} FCFA
+          </p>
+          <small>Commission de 5 %</small>
+        </div>
+
+        {/* Part des vendeurs */}
+        <div className="stat-card">
+          <h2>
+            <FaUsers /> Revenus des vendeurs
+          </h2>
+          <p>
+            {(stats.sellerRevenue || 0).toLocaleString("fr-FR")} FCFA
+          </p>
+          <small>Après commission AgriConnect</small>
         </div>
 
         <div className="stat-card">
