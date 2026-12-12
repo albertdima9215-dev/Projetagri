@@ -310,11 +310,8 @@ const fetchCategories = async () => {
 
   return (
     <div className="home">
-
-      <Hero />
-
       <PromoBanner />
-
+      <Hero />
       <Categories />
 
       {/* COMMENT ÇA MARCHE */}
