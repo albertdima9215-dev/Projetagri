@@ -8,14 +8,17 @@ const Activity = require("../models/Activity");
 
 // --------------------------------------------------
 // AJOUTER LA PROMOTION ACTIVE AU PRODUIT
+// VERSION OPTIMISÉE
 // --------------------------------------------------
 
 const ajouterPromotionAuProduit = async (produits) => {
-  const maintenant = new Date();
-
   const liste = Array.isArray(produits)
     ? produits
     : [produits];
+
+  if (liste.length === 0) return [];
+
+  const maintenant = new Date();
 
   const ids = liste
     .filter(Boolean)
@@ -26,46 +29,48 @@ const ajouterPromotionAuProduit = async (produits) => {
     active: true,
     dateDebut: { $lte: maintenant },
     dateFin: { $gte: maintenant },
-  }).sort({ prixPromotion: 1 });
+  })
+    .sort({ prixPromotion: 1 })
+    .lean();
+
+  // Indexer les promotions pour éviter les recherches répétées
+  const promotionsParProduit = new Map();
+
+  for (const promotion of promotions) {
+    const id = promotion.produit.toString();
+
+    // La première promotion est la moins chère grâce au tri
+    if (!promotionsParProduit.has(id)) {
+      promotionsParProduit.set(id, promotion);
+    }
+  }
 
   return liste.map((produit) => {
-    const promotion = promotions.find(
-      (promo) =>
-        promo.produit &&
-        promo.produit.toString() ===
-          produit._id.toString()
-    );
-
     const produitObjet = produit.toObject
       ? produit.toObject()
       : { ...produit };
 
+    const promotion = promotionsParProduit.get(
+      produitObjet._id.toString()
+    );
+
     if (
       promotion &&
       Number(promotion.prixPromotion) > 0 &&
-      Number(promotion.prixPromotion) <
-        Number(produitObjet.prix)
+      Number(promotion.prixPromotion) < Number(produitObjet.prix)
     ) {
       produitObjet.promotion = {
         titre: promotion.titre,
         prixAvant: Number(produitObjet.prix),
-        prixPromotion: Number(
-          promotion.prixPromotion
-        ),
-        reduction: Number(
-          promotion.reduction || 0
-        ),
+        prixPromotion: Number(promotion.prixPromotion),
+        reduction: Number(promotion.reduction || 0),
         dateFin: promotion.dateFin,
       };
 
-      produitObjet.prixActuel = Number(
-        promotion.prixPromotion
-      );
+      produitObjet.prixActuel = Number(promotion.prixPromotion);
     } else {
       produitObjet.promotion = null;
-      produitObjet.prixActuel = Number(
-        produitObjet.prix
-      );
+      produitObjet.prixActuel = Number(produitObjet.prix);
     }
 
     return produitObjet;
@@ -319,7 +324,9 @@ try {
   }
 };
 
-
+/*===============
+Récupération des produits
+===============*/
 const getProducts = async (req, res) => {
   try {
     const {
@@ -388,66 +395,76 @@ const getProducts = async (req, res) => {
       });
     }
 
-    const filtre =
-      conditions.length > 0
-        ? { $and: conditions }
-        : {};
+    const filtre = conditions.length > 0
+      ? { $and: conditions }
+      : {};
 
-    const total = await Product.countDocuments(filtre);
+    // COMPTER ET RÉCUPÉRER EN PARALLÈLE
+    const [total, produits] = await Promise.all([
+      Product.countDocuments(filtre),
 
-    const produits = await Product.find(filtre)
-      .populate("vendeur", "nom email telephone")
-      .skip((numeroPage - 1) * limite)
-      .limit(limite)
-      .sort({ createdAt: -1 });
+      Product.find(filtre)
+        .populate("vendeur", "nom email telephone")
+        .sort({ createdAt: -1 })
+        .skip((numeroPage - 1) * limite)
+        .limit(limite)
+        .lean(),
+    ]);
 
-    
-// AVIS : une seule requête MongoDB pour tous les produits
-const idsProduits = produits.map((produit) => produit._id);
+    // ÉVITER LES AGRÉGATIONS INUTILES
+    let avisGroupes = [];
 
-const avisGroupes = await Review.aggregate([
-  {
-    $match: {
-      produit: { $in: idsProduits },
-    },
-  },
-  {
-    $group: {
-      _id: "$produit",
-      totalReviews: { $sum: 1 },
-      averageRating: { $avg: "$note" },
-    },
-  },
-]);
+    if (produits.length > 0) {
+      const idsProduits = produits.map(
+        (produit) => produit._id
+      );
 
-// Préparer les statistiques des avis
-const statistiquesAvis = new Map(
-  avisGroupes.map((avis) => [
-    avis._id.toString(),
-    {
-      totalReviews: avis.totalReviews,
-      averageRating: Number(avis.averageRating.toFixed(1)),
-    },
-  ])
-);
+      avisGroupes = await Review.aggregate([
+        {
+          $match: {
+            produit: { $in: idsProduits },
+          },
+        },
+        {
+          $group: {
+            _id: "$produit",
+            totalReviews: { $sum: 1 },
+            averageRating: { $avg: "$note" },
+          },
+        },
+      ]);
+    }
 
-// Ajouter les notes à chaque produit
-const produitsAvecAvis = produits.map((produit) => {
-  const avis = statistiquesAvis.get(produit._id.toString());
+    // PRÉPARER LES STATISTIQUES DES AVIS
+    const statistiquesAvis = new Map(
+      avisGroupes.map((avis) => [
+        avis._id.toString(),
+        {
+          totalReviews: avis.totalReviews,
+          averageRating: Number(
+            (avis.averageRating || 0).toFixed(1)
+          ),
+        },
+      ])
+    );
 
-  return {
-    ...produit.toObject(),
-    averageRating: avis?.averageRating || 0,
-    totalReviews: avis?.totalReviews || 0,
-  };
-});
+    const produitsAvecAvis = produits.map((produit) => {
+      const avis = statistiquesAvis.get(
+        produit._id.toString()
+      );
 
+      return {
+        ...produit,
+        averageRating: avis?.averageRating || 0,
+        totalReviews: avis?.totalReviews || 0,
+      };
+    });
 
-    // PROMOTIONS
+    // AJOUTER LES PROMOTIONS
     const produitsAvecPromotions =
       await ajouterPromotionAuProduit(produitsAvecAvis);
 
-    res.status(200).json({
+    return res.status(200).json({
       total,
       page: numeroPage,
       totalPages: Math.ceil(total / limite),
@@ -455,18 +472,13 @@ const produitsAvecAvis = produits.map((produit) => {
     });
 
   } catch (error) {
-    console.error(
-      "Erreur récupération produits :",
-      error
-    );
+    console.error("Erreur récupération produits :", error);
 
-    res.status(500).json({
-      message: error.message,
+    return res.status(500).json({
+      message: "Erreur lors de la récupération des produits.",
     });
   }
 };
-
-
 
 /*
 ====================================================
