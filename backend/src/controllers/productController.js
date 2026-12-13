@@ -304,22 +304,15 @@ try {
     activityError
   );
 }
-
-    res.status(201).json({
-
-      message: "Produit publié avec succès",
-
-      produit,
-
-    });
-
+  res.status(201).json({
+    message: "Produit publié avec succès",
+    produit,
+  });
   } catch (error) {
-
     console.error(
       "Erreur création produit :",
       error
     );
-
     res.status(500).json({
       message: error.message,
     });
@@ -408,32 +401,47 @@ const getProducts = async (req, res) => {
       .limit(limite)
       .sort({ createdAt: -1 });
 
-    // AVIS
-    const produitsAvecAvis = await Promise.all(
-      produits.map(async (produit) => {
-        const reviews = await Review.find({
-          produit: produit._id,
-        });
+    
+// AVIS : une seule requête MongoDB pour tous les produits
+const idsProduits = produits.map((produit) => produit._id);
 
-        const totalReviews = reviews.length;
+const avisGroupes = await Review.aggregate([
+  {
+    $match: {
+      produit: { $in: idsProduits },
+    },
+  },
+  {
+    $group: {
+      _id: "$produit",
+      totalReviews: { $sum: 1 },
+      averageRating: { $avg: "$note" },
+    },
+  },
+]);
 
-        const averageRating =
-          totalReviews > 0
-            ? (
-                reviews.reduce(
-                  (sum, r) => sum + r.note,
-                  0
-                ) / totalReviews
-              ).toFixed(1)
-            : 0;
+// Préparer les statistiques des avis
+const statistiquesAvis = new Map(
+  avisGroupes.map((avis) => [
+    avis._id.toString(),
+    {
+      totalReviews: avis.totalReviews,
+      averageRating: Number(avis.averageRating.toFixed(1)),
+    },
+  ])
+);
 
-        return {
-          ...produit.toObject(),
-          averageRating,
-          totalReviews,
-        };
-      })
-    );
+// Ajouter les notes à chaque produit
+const produitsAvecAvis = produits.map((produit) => {
+  const avis = statistiquesAvis.get(produit._id.toString());
+
+  return {
+    ...produit.toObject(),
+    averageRating: avis?.averageRating || 0,
+    totalReviews: avis?.totalReviews || 0,
+  };
+});
+
 
     // PROMOTIONS
     const produitsAvecPromotions =
