@@ -160,4 +160,34 @@ productSchema.pre("validate", function () {
   }
 });
 
+// =========================
+// INDEX POUR ACCÉLÉRER LES RECHERCHES
+// =========================
+
+// Recherche par catégorie
+productSchema.index({
+  categorieNormalisee: 1,
+});
+
+// Recherche par localisation
+productSchema.index({
+  localisationNormalisee: 1,
+});
+
+// Tri des produits les plus récents
+productSchema.index({
+  createdAt: -1,
+});
+
+// Recherche par vendeur
+productSchema.index({
+  vendeur: 1,
+});
+
+// Filtrage combiné catégorie + date
+productSchema.index({
+  categorieNormalisee: 1,
+  createdAt: -1,
+});
+
 module.exports = mongoose.model("Product", productSchema);
