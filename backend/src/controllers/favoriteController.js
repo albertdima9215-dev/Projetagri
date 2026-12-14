@@ -6,21 +6,19 @@ const Promotion = require("../models/Promotion");
 // ==========================================
 // AJOUTER LES PROMOTIONS AUX PRODUITS FAVORIS
 // ==========================================
-
 const ajouterPromotionAuxFavoris = async (favoris) => {
+  if (!favoris.length) {
+    return [];
+  }
+
   const maintenant = new Date();
 
-  // Récupérer les identifiants des produits
   const produitsIds = favoris
     .filter((favori) => favori.produit)
     .map((favori) => favori.produit._id);
 
-  const promotionsParProduit = new Map();
-    for (const promotion of promotions) {
-    const id = promotion.produit.toString();
-    if (!promotionsParProduit.has(id)) {
-      promotionsParProduit.set(id, promotion);
-    }
+  if (!produitsIds.length) {
+    return favoris.map((favori) => favori.toObject());
   }
 
   // Rechercher les promotions actives
@@ -33,7 +31,17 @@ const ajouterPromotionAuxFavoris = async (favoris) => {
     prixPromotion: 1,
   });
 
-  // Ajouter les informations promotionnelles
+  // Construire la correspondance après la récupération
+  const promotionsParProduit = new Map();
+
+  for (const promotion of promotions) {
+    const id = promotion.produit.toString();
+
+    if (!promotionsParProduit.has(id)) {
+      promotionsParProduit.set(id, promotion);
+    }
+  }
+
   return favoris.map((favori) => {
     const favoriObjet = favori.toObject();
 
@@ -43,8 +51,9 @@ const ajouterPromotionAuxFavoris = async (favoris) => {
 
     const produit = favoriObjet.produit;
 
-    // Trouver la promotion la moins chère
-    const promotion = promotionsParProduit.get(produit._id.toString());
+    const promotion = promotionsParProduit.get(
+      produit._id.toString()
+    );
 
     if (
       promotion &&
@@ -70,6 +79,7 @@ const ajouterPromotionAuxFavoris = async (favoris) => {
     return favoriObjet;
   });
 };
+
 
 // ==========================================
 // AJOUTER UN PRODUIT AUX FAVORIS

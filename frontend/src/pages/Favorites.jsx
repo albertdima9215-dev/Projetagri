@@ -1,9 +1,10 @@
 
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
 import "../css/favorites.css";
 import { FaHeart } from "react-icons/fa";
+
+import { useFavorite } from "../context/FavoriteContext";
 
 import {
   getPrixLabel,
@@ -14,39 +15,42 @@ import {
 } from "../utils/productFormatters";
 
 function Favorites() {
-  const [favorites, setFavorites] = useState([]);
-
-  useEffect(() => {
-    fetchFavorites();
-  }, []);
-
-  const fetchFavorites = async () => {
-    try {
-      const token = localStorage.getItem("token");
-
-      const res = await api.get("/favorites", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setFavorites(res.data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  const {
+    favoriteItems,
+    setFavoriteItems,
+    setFavorites,
+    loadingFavorites,
+  } = useFavorite();
 
   const removeFavorite = async (productId) => {
     try {
       const token = localStorage.getItem("token");
 
-      await api.delete(`/favorites/${productId}`, {
+      if (!token) {
+        alert("Veuillez vous connecter.");
+        return;
+      }
+
+      const id = productId.toString();
+
+      await api.delete(`/favorites/${id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
 
-      fetchFavorites();
+      setFavoriteItems((previous) =>
+        previous.filter(
+          (item) =>
+            item.produit?._id?.toString() !== id
+        )
+      );
+
+      setFavorites((previous) =>
+        previous.filter(
+          (favoriteId) => favoriteId !== id
+        )
+      );
     } catch (error) {
       alert(
         error.response?.data?.message ||
@@ -55,13 +59,24 @@ function Favorites() {
     }
   };
 
+  if (loadingFavorites) {
+    return (
+      <div className="favorites">
+        <h1>
+          <FaHeart /> Mes favoris
+        </h1>
+        <p>Chargement de vos favoris...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="favorites">
       <h1>
         <FaHeart /> Mes favoris
       </h1>
 
-      {favorites.length === 0 ? (
+      {favoriteItems.length === 0 ? (
         <div className="empty-favorites">
           <FaHeart />
 
@@ -78,17 +93,16 @@ function Favorites() {
         </div>
       ) : (
         <div className="favorites-grid">
-          {favorites.map((item) => {
+          {favoriteItems.map((item) => {
             const product = item.produit;
 
-            // Éviter une erreur si le produit
-            // a été supprimé
             if (!product) return null;
 
             const enPromotion =
               product.promotion &&
-              Number(product.prixActuel ?? product.prix) <
-                Number(product.prix);
+              Number(
+                product.prixActuel ?? product.prix
+              ) < Number(product.prix);
 
             return (
               <div
@@ -99,19 +113,20 @@ function Favorites() {
                   <img
                     src={
                       product.images?.[0] ||
-                      product.image
+                      product.image ||
+                      "/placeholder-product.png"
                     }
                     alt={product.nom}
+                    loading="lazy"
+                    decoding="async"
                   />
 
-                  {/* BADGE PROMOTION */}
                   {enPromotion && (
                     <span className="favorite-promo-badge">
                       -{product.promotion.reduction}%
                     </span>
                   )}
 
-                  {/* RETIRER DES FAVORIS */}
                   <button
                     className="remove-favorite"
                     onClick={() =>
@@ -126,14 +141,12 @@ function Favorites() {
                 <div className="favorite-info">
                   <h3>{product.nom}</h3>
 
-                  {/* TYPE DE VENTE */}
                   {getSaleTypeLabel(product) && (
                     <span className="sale-type">
                       {getSaleTypeLabel(product)}
                     </span>
                   )}
 
-                  {/* PRIX */}
                   {enPromotion ? (
                     <div className="favorite-promo-prices">
                       <p className="favorite-old-price">
@@ -150,19 +163,16 @@ function Favorites() {
                     </p>
                   )}
 
-                  {/* STOCK */}
                   <p className="favorite-stock">
                     {getStockLabel(product)}
                   </p>
 
-                  {/* LOCALISATION */}
                   {product.localisation && (
                     <p className="favorite-location">
                       📍 {product.localisation}
                     </p>
                   )}
 
-                  {/* ACTIONS */}
                   <div className="favorite-actions">
                     <Link
                       to={`/products/${product._id}`}

@@ -8,19 +8,21 @@ import {
 
 import api from "../services/api";
 
-const FavoriteContext = createContext();
+const FavoriteContext = createContext(null);
 
 export function FavoriteProvider({ children }) {
   const [favorites, setFavorites] = useState([]);
-  const [favoriteCount, setFavoriteCount] = useState(0);
+  const [favoriteItems, setFavoriteItems] = useState([]);
   const [loadingFavorites, setLoadingFavorites] = useState(false);
+
+  const favoriteCount = favorites.length;
 
   const fetchFavorites = async () => {
     const token = localStorage.getItem("token");
 
     if (!token) {
       setFavorites([]);
-      setFavoriteCount(0);
+      setFavoriteItems([]);
       return;
     }
 
@@ -37,17 +39,20 @@ export function FavoriteProvider({ children }) {
         ? res.data
         : [];
 
-      const ids = liste
-        .filter((item) => item.produit?._id)
-        .map((item) => item.produit._id.toString());
+      const favorisValides = liste.filter(
+        (item) => item.produit?._id
+      );
 
+      const ids = favorisValides.map((item) =>
+        item.produit._id.toString()
+      );
+
+      setFavoriteItems(favorisValides);
       setFavorites(ids);
-      setFavoriteCount(ids.length);
-
     } catch (error) {
       console.error(
         "Erreur récupération favoris :",
-        error
+        error.response?.data || error.message
       );
     } finally {
       setLoadingFavorites(false);
@@ -58,16 +63,13 @@ export function FavoriteProvider({ children }) {
     fetchFavorites();
   }, []);
 
-  // Synchroniser automatiquement le compteur
-  useEffect(() => {
-    setFavoriteCount(favorites.length);
-  }, [favorites]);
-
   return (
     <FavoriteContext.Provider
       value={{
         favorites,
         setFavorites,
+        favoriteItems,
+        setFavoriteItems,
         favoriteCount,
         fetchFavorites,
         loadingFavorites,
@@ -78,4 +80,14 @@ export function FavoriteProvider({ children }) {
   );
 }
 
-export const useFavorite = () => useContext(FavoriteContext);
+export const useFavorite = () => {
+  const context = useContext(FavoriteContext);
+
+  if (!context) {
+    throw new Error(
+      "useFavorite doit être utilisé dans FavoriteProvider."
+    );
+  }
+
+  return context;
+};

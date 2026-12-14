@@ -46,13 +46,11 @@ function Products() {
   const {
     favorites,
     setFavorites,
-    fetchFavorites,
   } = useFavorite();
 
   useEffect(() => {
     getProducts();
     getCategories();
-    fetchFavorites();
   }, []);
 
   useEffect(() => {
@@ -485,9 +483,7 @@ ${url}`;
                     )
                   }
                 >
-                  {favorites.includes(
-                    product._id
-                  ) ? (
+                  {favorites.includes(product._id.toString()) ? (
                     <FaHeart />
                   ) : (
                     <FaRegHeart />
