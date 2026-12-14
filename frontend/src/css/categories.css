@@ -18,10 +18,13 @@
 
 .category-card{
     background:white;
+    height: 40px;
     border-radius:12px;
-    text-align:center;
     padding:30px;
     text-decoration:none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     color:#333;
     transition:.3s;
     box-shadow:0 3px 10px rgba(0,0,0,.08);
@@ -32,12 +35,12 @@
 }
 
 .category-card .category-icon{
-    font-size:30px;
-    margin-bottom:10px;
+    font-size:25px;
+    margin-bottom:0px;
 }
 
 .category-card h3{
-  font-size: 18px;
+  font-size: 16px;
 }
 
 @media (max-width: 768px) {
