@@ -25,7 +25,8 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    color:#333;
+    color:#2e7d32;
+    border:2px solid #2e7d32;
     transition:.3s;
     box-shadow:0 3px 10px rgba(0,0,0,.08);
 }
