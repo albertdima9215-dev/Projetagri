@@ -15,6 +15,14 @@ const ajouterPromotionAuxFavoris = async (favoris) => {
     .filter((favori) => favori.produit)
     .map((favori) => favori.produit._id);
 
+  const promotionsParProduit = new Map();
+    for (const promotion of promotions) {
+    const id = promotion.produit.toString();
+    if (!promotionsParProduit.has(id)) {
+      promotionsParProduit.set(id, promotion);
+    }
+  }
+
   // Rechercher les promotions actives
   const promotions = await Promotion.find({
     produit: { $in: produitsIds },
@@ -36,10 +44,7 @@ const ajouterPromotionAuxFavoris = async (favoris) => {
     const produit = favoriObjet.produit;
 
     // Trouver la promotion la moins chère
-    const promotion = promotions.find(
-      (promo) =>
-        promo.produit.toString() === produit._id.toString()
-    );
+    const promotion = promotionsParProduit.get(produit._id.toString());
 
     if (
       promotion &&

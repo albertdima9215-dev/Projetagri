@@ -33,7 +33,6 @@ function Products() {
 
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState([]);
-  const [favorites, setFavorites] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
@@ -44,7 +43,11 @@ function Products() {
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
-  const { fetchFavorites } = useFavorite();
+  const {
+    favorites,
+    setFavorites,
+    fetchFavorites,
+  } = useFavorite();
 
   useEffect(() => {
     getProducts();
@@ -103,54 +106,57 @@ function Products() {
 
   // --------------------------------------------------
   // Favoris
-  // --------------------------------------------------
-  const toggleFavorite = async (productId) => {
-    try {
-      const token = localStorage.getItem("token");
+  // -------------------------------------------------- 
 
-      if (!token) {
-        alert("Veuillez vous connecter.");
-        return;
-      }
+const toggleFavorite = async (productId) => {
+  try {
+    const token = localStorage.getItem("token");
 
-      if (favorites.includes(productId)) {
-        await api.delete(
-          `/favorites/${productId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        setFavorites(
-          favorites.filter(
-            (id) => id !== productId
-          )
-        );
-      } else {
-        await api.post(
-          `/favorites/${productId}`,
-          {},
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        setFavorites([
-          ...favorites,
-          productId,
-        ]);
-      }
-    } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Erreur"
-      );
+    if (!token) {
+      alert("Veuillez vous connecter.");
+      return;
     }
-  };
+
+    const id = productId.toString();
+
+    const estFavori = favorites.includes(id);
+
+    if (estFavori) {
+      await api.delete(`/favorites/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setFavorites((precedents) =>
+        precedents.filter(
+          (favoriteId) => favoriteId !== id
+        )
+      );
+
+    } else {
+      await api.post(
+        `/favorites/${id}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setFavorites((precedents) => [
+        ...precedents,
+        id,
+      ]);
+    }
+
+  } catch (error) {
+    alert(
+      error.response?.data?.message || "Erreur"
+    );
+  }
+};
 
   // --------------------------------------------------
   // Produits filtrés
