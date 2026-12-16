@@ -31,7 +31,7 @@ function Footer() {
 
           <p>Ouagadougou, Burkina Faso</p>
           <p>+226 XX XX XX XX</p>
-          <p>aldiagriconnect26@gmail.com</p>
+          <a href="mailto:aldiagriconnect26@gmail.com"><p>aldiagriconnect26@gmail.com</p></a>
         </div>
 
         <div className="footer-section">

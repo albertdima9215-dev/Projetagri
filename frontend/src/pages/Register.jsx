@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import api from "../services/api";
 import "../css/register.css";
 
@@ -40,6 +41,9 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
+
+  // Acceptation des documents juridiques
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const checkPasswordStrength = (password) => {
     let strength = 0;
@@ -83,6 +87,14 @@ function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Vérification de l'acceptation des documents
+    if (!acceptedTerms) {
+      alert(
+        "Vous devez accepter les Conditions Générales d'Utilisation et la Politique de confidentialité pour créer votre compte."
+      );
+      return;
+    }
+
     if (formData.motDePasse !== formData.confirmerMotDePasse) {
       alert("Les mots de passe ne correspondent pas.");
       return;
@@ -96,12 +108,14 @@ function Register() {
     }
 
     try {
-      const res = await api.post("/auth/register", formData);
+      const res = await api.post("/auth/register", {
+        ...formData,
+        acceptedTerms: true,
+      });
 
       alert(res.data.message);
 
       navigate("/login");
-
     } catch (error) {
       alert(
         error.response?.data?.message ||
@@ -112,9 +126,7 @@ function Register() {
 
   return (
     <div className="register">
-
       <form className="register-form" onSubmit={handleSubmit}>
-
         <h2>Créer un compte</h2>
 
         <input
@@ -151,31 +163,29 @@ function Register() {
 
         {/* TELEPHONE */}
         <div className="phone-group">
-
           <span className="phone-prefix">
             {formData.indicatif}
           </span>
 
           <input
-  type="tel"
-  name="telephone"
-  placeholder="Numéro de téléphone"
-  value={formData.telephone}
-  onChange={(e) => {
-    const value = e.target.value.replace(/\D/g, "");
+            type="tel"
+            name="telephone"
+            placeholder="Numéro de téléphone"
+            value={formData.telephone}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\D/g, "");
 
-    setFormData({
-      ...formData,
-      telephone: value,
-    });
-  }}
-  required
-/>
-
+              setFormData({
+                ...formData,
+                telephone: value,
+              });
+            }}
+            required
+          />
         </div>
 
+        {/* MOT DE PASSE */}
         <div className="password-group">
-
           <input
             type={showPassword ? "text" : "password"}
             name="motDePasse"
@@ -192,31 +202,23 @@ function Register() {
           >
             {showPassword ? <FaEyeSlash /> : <FaEye />}
           </button>
-
         </div>
 
         <div className="strength-bar">
-
           <div
             className={`strength strength-${passwordStrength}`}
           ></div>
-
         </div>
 
         <p className="strength-text">
-
           {passwordStrength <= 2 && "🔴 Faible"}
-
           {passwordStrength === 3 && "🟠 Moyen"}
-
           {passwordStrength === 4 && "🟢 Bon"}
-
           {passwordStrength === 5 && "🟢 Fort"}
-
         </p>
 
+        {/* CONFIRMATION MOT DE PASSE */}
         <div className="password-group">
-
           <input
             type={showConfirmPassword ? "text" : "password"}
             name="confirmerMotDePasse"
@@ -235,7 +237,6 @@ function Register() {
           >
             {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
           </button>
-
         </div>
 
         {formData.confirmerMotDePasse &&
@@ -252,12 +253,49 @@ function Register() {
             </p>
           )}
 
+        {/* ACCEPTATION DES DOCUMENTS */}
+        <div className="legal-acceptance">
+          <label className="legal-checkbox">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              required
+            />
+
+            <span>
+              J'ai lu et j'accepte les{" "}
+              <Link
+                to="/legal/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Conditions Générales d'Utilisation
+              </Link>{" "}
+              ainsi que la{" "}
+              <Link
+                to="/legal/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Politique de confidentialité
+              </Link>{" "}
+              d'AgriConnect.
+            </span>
+          </label>
+
+          {!acceptedTerms && (
+            <p className="legal-required">
+              Cette acceptation est obligatoire pour créer un compte.
+            </p>
+          )}
+        </div>
+
+        {/* INSCRIPTION */}
         <button className="submit-btn" type="submit">
           S'inscrire
         </button>
-
       </form>
-
     </div>
   );
 }
