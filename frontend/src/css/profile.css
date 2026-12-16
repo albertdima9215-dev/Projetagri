@@ -1,0 +1,157 @@
+
+.profile-page {
+  min-height: 75vh;
+  padding: 25px 15px 100px;
+  background: var(--background, #f5f6f2);
+  color: var(--text-color, #252820);
+}
+
+.profile-container {
+  max-width: 750px;
+  margin: 0 auto;
+}
+
+.profile-heading {
+  margin-bottom: 22px;
+}
+
+.profile-heading h1 {
+  margin-bottom: 8px;
+  font-size: 26px;
+}
+
+.profile-heading p {
+  color: #777;
+  font-size: 14px;
+}
+
+.profile-user-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  margin-bottom: 28px;
+  background: var(--card-background, #fff);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.profile-avatar {
+  width: 85px;
+  height: 85px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #58752c;
+  color: white;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-user-info h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.profile-user-info p {
+  margin: 5px 0;
+  color: #777;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.profile-role {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #edf2e5;
+  color: #58752c;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.profile-menu h3 {
+  margin-bottom: 14px;
+  font-size: 19px;
+}
+
+.profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--card-background, #fff);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s;
+}
+
+.profile-menu-item:active {
+  transform: scale(0.98);
+}
+
+.profile-menu-icon {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #edf2e5;
+  color: #58752c;
+  font-size: 19px;
+}
+
+.profile-menu-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-menu-text strong {
+  font-size: 15px;
+}
+
+.profile-menu-text p {
+  margin: 5px 0 0;
+  color: #888;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.profile-arrow {
+  color: #999;
+  font-size: 27px;
+}
+
+@media (max-width: 500px) {
+  .profile-page {
+    padding: 18px 12px 100px;
+  }
+
+  .profile-user-card {
+    padding: 16px;
+  }
+
+  .profile-avatar {
+    width: 70px;
+    height: 70px;
+  }
+
+  .profile-menu-item {
+    padding: 14px 12px;
+  }
+}

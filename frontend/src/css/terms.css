@@ -1,0 +1,142 @@
+
+.terms-page {
+  max-width: 900px;
+  margin: 25px auto;
+  padding: 15px;
+  color: var(--text-color, #252525);
+}
+
+.terms-top {
+  margin-bottom: 25px;
+}
+
+.terms-back,
+.terms-bottom a {
+  color: #58752c;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.terms-heading {
+  text-align: center;
+  padding: 25px 10px;
+}
+
+.terms-icon {
+  font-size: 38px;
+}
+
+.terms-heading h1 {
+  font-size: 25px;
+  margin: 12px 0;
+  color: #58752c;
+}
+
+.terms-heading p {
+  color: #777;
+  font-size: 14px;
+}
+
+.terms-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--card-bg, #f5f5f5);
+  padding: 12px 15px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #777;
+}
+
+.terms-document {
+  background: var(--card-bg, #fff);
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  padding: 30px;
+  line-height: 1.8;
+}
+
+.terms-document h2 {
+  text-align: center;
+  color: #58752c;
+  font-size: 20px;
+  margin-bottom: 30px;
+}
+
+.terms-document h3 {
+  color: #58752c;
+  font-size: 17px;
+  margin-top: 30px;
+  margin-bottom: 12px;
+}
+
+.terms-document h4 {
+  font-size: 15px;
+  margin-top: 20px;
+}
+
+.terms-document p,
+.terms-document li {
+  font-size: 14px;
+}
+
+.terms-document ul,
+.terms-document ol {
+  padding-left: 25px;
+}
+
+.terms-document li {
+  margin-bottom: 7px;
+}
+
+.terms-signature {
+  border-top: 1px solid #ddd;
+  margin-top: 35px;
+  padding-top: 20px;
+  text-align: center;
+}
+
+.terms-signature strong {
+  color: #58752c;
+  font-size: 20px;
+}
+
+.terms-signature p {
+  color: #777;
+  font-style: italic;
+}
+
+.terms-bottom {
+  text-align: center;
+  padding: 25px 0;
+}
+
+@media (max-width: 600px) {
+  .terms-page {
+    padding: 12px;
+    margin: 15px auto;
+  }
+
+  .terms-heading h1 {
+    font-size: 21px;
+  }
+
+  .terms-document {
+    padding: 18px;
+  }
+
+  .terms-document h2 {
+    font-size: 17px;
+  }
+
+  .terms-document h3 {
+    font-size: 16px;
+  }
+
+  .terms-document p,
+  .terms-document li {
+    font-size: 13px;
+  }
+}

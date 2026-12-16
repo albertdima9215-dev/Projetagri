@@ -43,6 +43,13 @@ import OfflineBanner from "./components/OfflineBanner";
 import BottomNav from "./components/BottomNav";
 import FloatingWhatsApp from "./components/FloatingWhatsApp";
 import ThemeToggle from "./components/ThemeToggle";
+import Settings from "./pages/Settings";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import Terms from "./pages/Terms";
+import UserRules from "./pages/UserRules";
+import DisputePolicy from "./pages/DisputePolicy";
+import AccountSecurity from "./pages/AccountSecurity";
+import Profile from "./pages/Profile";
 
 
 function App() {
@@ -147,15 +154,43 @@ function App() {
 />
         <Route path="/register" element={<Register />} />
         <Route path="/products" element={<Products />} />
+        <Route path="/legal/privacy"
+  element={<PrivacyPolicy />}
+/>
+        <Route path="/legal/terms" element={<Terms />}/>
+
+        <Route path="/legal/rules" element={<UserRules />} />
+
+        <Route
+  path="/legal/disputes"
+  element={<DisputePolicy />}
+/>
+
+        <Route
+  path="/legal/security"
+  element={<AccountSecurity />}
+/>
+        
+        <Route
+   path="/products/:id"
+   element={<ProductDetails />}
+/>
+        
         <Route path="/add-product" element={
           <PrivateRoute>
             <AddProduct />
           </PrivateRoute>
         } />
+
         <Route
-   path="/products/:id"
-   element={<ProductDetails />}
+  path="/profile"
+  element={
+    <PrivateRoute>
+      <Profile />
+    </PrivateRoute>
+  }
 />
+        
         <Route
   path="/dashboard"
   element={
@@ -196,6 +231,16 @@ function App() {
     </PrivateRoute>
   }
 />
+
+        <Route
+  path="/settings"
+  element={
+    <PrivateRoute>
+      <Settings />
+    </PrivateRoute>
+  }
+/>
+
         <Route
     path="/my-orders"
     element={

@@ -362,13 +362,13 @@ const totalCommande =
             VENDEUR
         ========================= */}
         <div className="seller-section">
-        <h3>Vendeur</h3>
+        <h3>Vendeur {product.vendeur.nom}</h3>
 
         <Link
           className="link-nom-vendeur"
           to={`/seller/${product.vendeur._id}`}
         >
-          {product.vendeur.nom}
+          Profile du vendeur
         </Link>
 
         <p>{product.vendeur.email}</p>

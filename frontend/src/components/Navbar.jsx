@@ -547,12 +547,8 @@ function Navbar() {
                 <NavLink
                   to={
                     user
-                      ? `/seller/${
-                          user.id ||
-                          user._id
-                        }`
-                      : "/login"
-                  }
+                      ? "/profile"
+                      : "/login"}
                   className={({ isActive }) =>
                     isActive
                       ? "nav-item active"
