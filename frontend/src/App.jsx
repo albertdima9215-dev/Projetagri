@@ -38,6 +38,7 @@ import SellerRoute from "./components/SellerRoute";
 import SellerPayments from "./pages/SellerPayments";
 import MyPayments from "./pages/MyPayments";
 import ArchivedOrders from "./pages/ArchivedOrders";
+import Claims from "./pages/Claims";
 import { subscribeToPush } from "./services/push";
 import OfflineBanner from "./components/OfflineBanner";
 import BottomNav from "./components/BottomNav";
@@ -50,6 +51,7 @@ import UserRules from "./pages/UserRules";
 import DisputePolicy from "./pages/DisputePolicy";
 import AccountSecurity from "./pages/AccountSecurity";
 import Profile from "./pages/Profile";
+import ClaimsSeller from "./pages/ClaimsSeller";
 
 
 function App() {
@@ -249,6 +251,16 @@ function App() {
         </PrivateRoute>
     }
 />
+
+        <Route
+  path="/claims"
+  element={
+    <PrivateRoute>
+      <Claims />
+    </PrivateRoute>
+  }
+/>
+        
         <Route
   path="/seller-orders"
   element={
@@ -257,6 +269,16 @@ function App() {
     </SellerRoute>
   }
 />
+
+        <Route
+  path="/seller-claims"
+  element={
+    <SellerRoute>
+      <ClaimsSeller />
+    </SellerRoute>
+  }
+/>
+        
         <Route
   path="/notifications"
   element={

@@ -83,6 +83,10 @@ function SellerOrders() {
         Voir les archives
       </Link>
 
+      <Link to="/seller-claims" className="archive-link">
+        Réclamations reçues
+      </Link>
+
       {/* =========================
           FILTRES
       ========================= */}

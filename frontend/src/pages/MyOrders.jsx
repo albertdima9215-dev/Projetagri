@@ -21,14 +21,21 @@ function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
-
   const [reviewData, setReviewData] = useState({
     note: 5,
     commentaire: "",
   });
+  const [showClaimModal, setShowClaimModal] = useState(false);
+  const [claimMotif, setClaimMotif] = useState(
+  "Produit non conforme à la description"
+);
+  const [claimDescription, setClaimDescription] = useState("");
+  const [claimOrder, setClaimOrder] = useState(null);
+  const [claimOrders, setClaimOrders] = useState([]);
 
   useEffect(() => {
     fetchOrders();
+    fetchMyClaims();
 
     // Vérifier si un paiement vient d'être effectué
     const paymentUpdated = localStorage.getItem("paymentUpdated");
@@ -102,6 +109,22 @@ function MyOrders() {
       console.log(error);
     }
   };
+
+  const fetchMyClaims = async () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    const res = await api.get("/claims/my-claims", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    setClaimOrders(res.data);
+  } catch (error) {
+    console.log("Erreur récupération réclamations :", error);
+  }
+};
 
   // AVIS
   // ==================================================
@@ -247,6 +270,54 @@ function MyOrders() {
     }
   };
 
+  // OUVRIR LE FORMULAIRE DE RÉCLAMATION
+const openClaimModal = (order) => {
+  setClaimOrder(order);
+  setClaimMotif("Produit non conforme à la description");
+  setClaimDescription("");
+  setShowClaimModal(true);
+};
+
+// ENVOYER UNE RÉCLAMATION
+const submitClaim = async () => {
+  try {
+    if (!claimDescription.trim()) {
+      alert("Veuillez expliquer votre réclamation.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+
+    await api.post(
+      "/claims",
+      {
+        commandeId: claimOrder._id,
+        motif: claimMotif,
+        description: claimDescription,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    alert("Votre réclamation a été envoyée avec succès.");
+
+    setShowClaimModal(false);
+    setClaimDescription("");
+    setClaimOrder(null);
+
+    fetchMyClaims();
+
+  } catch (error) {
+    alert(
+      error.response?.data?.message ||
+      "Erreur lors de l'envoi de la réclamation."
+    );
+  }
+};
+
   // ==================================================
   // AFFICHAGE
   // ==================================================
@@ -262,6 +333,12 @@ function MyOrders() {
       >
         Voir les archives
       </Link>
+
+      
+        <Link to="/claims" className="claims-navigation-btn">
+          Mes réclamations ({claimOrders.length})
+        </Link>
+      
 
       {orders.length === 0 ? (
         <p>Aucune commande.</p>
@@ -602,6 +679,26 @@ function MyOrders() {
                   </button>
                 )}
 
+                {/* RÉCLAMATION */}
+
+{order.statut === "Livrée" &&
+  order.dateLivraison &&
+  Date.now() - new Date(order.dateLivraison).getTime() <=
+    7 * 24 * 60 * 60 * 1000 &&
+  Date.now() >= new Date(order.dateLivraison).getTime() &&
+  !claimOrders.some(
+    (claim) =>
+      claim.commande?._id === order._id &&
+      !["Résolue", "Rejetée"].includes(claim.statut)
+  ) && (
+    <button
+      className="claim-btn"
+      onClick={() => openClaimModal(order)}
+    >
+      ⚠️ Faire une réclamation
+    </button>
+  )}
+
                 {/* ANNULER */}
 
                 {order.statut ===
@@ -695,6 +792,92 @@ function MyOrders() {
 
         </div>
       )}
+
+      {/* =========================
+    MODAL RÉCLAMATION
+========================= */}
+
+{showClaimModal && (
+  <div className="modal-overlay">
+    <div className="review-modal claim-modal">
+
+      <h2>Faire une réclamation</h2>
+
+      <p>
+        Produit : <strong>{claimOrder?.produit?.nom}</strong>
+      </p>
+
+      <label>Motif de la réclamation</label>
+
+      <select
+        value={claimMotif}
+        onChange={(e) => setClaimMotif(e.target.value)}
+      >
+        <option value="Produit non conforme à la description">
+          Produit non conforme à la description
+        </option>
+
+        <option value="Qualité inférieure aux normes annoncées">
+          Qualité inférieure aux normes annoncées
+        </option>
+
+        <option value="Quantité livrée incorrecte">
+          Quantité livrée incorrecte
+        </option>
+
+        <option value="Produit endommagé ou détérioré">
+          Produit endommagé ou détérioré
+        </option>
+
+        <option value="Produit différent de celui commandé">
+          Produit différent de celui commandé
+        </option>
+
+        <option value="Problème de livraison">
+          Problème de livraison
+        </option>
+
+        <option value="Autre motif">
+          Autre motif
+        </option>
+      </select>
+
+      <label>Expliquez votre problème</label>
+
+      <textarea
+        placeholder="Décrivez précisément le problème rencontré..."
+        value={claimDescription}
+        maxLength={3000}
+        onChange={(e) =>
+          setClaimDescription(e.target.value)
+        }
+      />
+
+      <p>
+        {claimDescription.length}/3000 caractères
+      </p>
+
+      <div className="modal-buttons">
+
+        <button
+          onClick={() => setShowClaimModal(false)}
+        >
+          Annuler
+        </button>
+
+        <button
+          onClick={submitClaim}
+          disabled={claimDescription.trim().length < 10}
+        >
+          Envoyer la réclamation
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+)}
+      
     </div>
   );
 }

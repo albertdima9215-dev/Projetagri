@@ -22,7 +22,7 @@
    LIEN ARCHIVES
    ========================================================= */
 
-.orders-container .archive-link {
+.orders-container .archive-link, .orders-container .claims-navigation-btn {
   display: flex;
   width: fit-content;
   align-items: center;
@@ -848,6 +848,44 @@
   color: white;
 }
 
+
+
+.claim-btn {
+  background: #b45309;
+  color: white;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.claim-btn:hover {
+  background: #92400e;
+}
+
+.claim-modal select,
+.claim-modal textarea {
+  width: 100%;
+  padding: 11px;
+  margin: 10px 0 15px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.claim-modal textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.claim-modal button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
 /* =========================================================
    TABLETTE
    ========================================================= */
@@ -896,7 +934,7 @@
     font-size: 24px;
   }
 
-  .orders-container .archive-link {
+  .orders-container .archive-link, .orders-container .claims-navigation-btn {
     width: 100%;
     box-sizing: border-box;
 
