@@ -56,6 +56,30 @@ const userSchema = new mongoose.Schema(
       default: "acheteur",
     },
 
+    // =========================
+// ACCEPTATION DES DOCUMENTS LÉGAUX
+// =========================
+
+acceptedTerms: {
+  type: Boolean,
+  default: false,
+},
+
+termsAcceptedAt: {
+  type: Date,
+  default: null,
+},
+
+termsVersion: {
+  type: String,
+  default: "",
+},
+
+privacyVersion: {
+  type: String,
+  default: "",
+},
+
     photo: {
       type: String,
       default: "",

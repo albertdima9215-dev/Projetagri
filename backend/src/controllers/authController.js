@@ -15,6 +15,7 @@ const register = async (req, res) => {
       indicatif,
       motDePasse,
       role,
+      acceptedTerms,
     } = req.body;
 
     // Vérifications de base
@@ -30,6 +31,14 @@ const register = async (req, res) => {
         message: "Veuillez remplir tous les champs obligatoires.",
       });
     }
+
+    // Vérifier l'acceptation des documents légaux
+if (acceptedTerms !== true) {
+  return res.status(400).json({
+    message:
+      "Vous devez accepter les CGU et la Politique de confidentialité pour créer un compte.",
+  });
+}
 
     // Nettoyer l'indicatif
     const indicatifPropre = indicatif.trim().replace(/\s/g, "");
@@ -118,15 +127,21 @@ const register = async (req, res) => {
 
     // Créer l'utilisateur
     const user = await User.create({
-      nom: nom.trim(),
-      email: email.toLowerCase().trim(),
-      telephone: telephonePropre,
-      pays: pays.trim(),
-      indicatif: indicatifPropre,
-      telephoneComplet,
-      motDePasse: motDePasseHash,
-      role: role || "acheteur",
-    });
+  nom: nom.trim(),
+  email: email.toLowerCase().trim(),
+  telephone: telephonePropre,
+  pays: pays.trim(),
+  indicatif: indicatifPropre,
+  telephoneComplet,
+  motDePasse: motDePasseHash,
+  role: role || "acheteur",
+
+  // Acceptation des documents légaux
+  acceptedTerms: true,
+  termsAcceptedAt: new Date(),
+  termsVersion: "1.0",
+  privacyVersion: "1.0",
+});
 
     // Enregistrer l'activité dans l'historique
 try {
