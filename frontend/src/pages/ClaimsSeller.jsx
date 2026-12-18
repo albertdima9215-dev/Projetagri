@@ -263,13 +263,13 @@ function ClaimsSeller() {
                       className={`claim-message ${item.role}`}
                     >
                       <div className="claim-message-heading">
-                        <strong>
-                          {item.role === "acheteur"
-                            ? "Acheteur"
-                            : item.role === "vendeur"
-                            ? "Vous (vendeur)"
-                            : "Administration"}
-                        </strong>
+                      <strong>
+                      {item.role === "acheteur"
+                      ? "Acheteur"
+                      : item.role === "vendeur"
+                      ? "Vous"
+                      : "Administration"}
+                      </strong>
 
                         <small>{formatDate(item.date)}</small>
                       </div>

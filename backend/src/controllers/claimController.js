@@ -267,11 +267,22 @@ const addClaimMessage = async (req, res) => {
       });
     }
 
-    reclamation.messages.push({
-      expediteur: req.user._id,
-      role: req.user.role,
-      message: message.trim(),
-    });
+    // Déterminer le rôle réel dans cette réclamation
+let roleMessage;
+
+if (estAdmin) {
+  roleMessage = "admin";
+} else if (estAcheteur) {
+  roleMessage = "acheteur";
+} else if (estVendeur) {
+  roleMessage = "vendeur";
+}
+
+reclamation.messages.push({
+  expediteur: req.user._id,
+  role: roleMessage,
+  message: message.trim(),
+});
 
     // Mise à jour du statut selon l'expéditeur
     if (estVendeur) {
