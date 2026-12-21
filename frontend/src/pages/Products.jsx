@@ -44,9 +44,10 @@ function Products() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   const {
-    favorites,
-    setFavorites,
-  } = useFavorite();
+  favorites,
+  setFavorites,
+  fetchFavorites: refreshFavoriteContext,
+} = useFavorite();
 
   useEffect(() => {
     getProducts();
@@ -148,6 +149,8 @@ const toggleFavorite = async (productId) => {
         id,
       ]);
     }
+
+    await refreshFavoriteContext();
 
   } catch (error) {
     alert(

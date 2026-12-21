@@ -2,7 +2,7 @@ import { Link, Outlet } from "react-router-dom";
 import "../css/adminLayout.css";
 
 //Icons
-import { FaUsers, FaProductHunt, FaHome, FaCreditCard, FaGift, } from "react-icons/fa";
+import { FaUsers, FaProductHunt, FaHome, FaCreditCard, FaGift, FaExclamationCircle, } from "react-icons/fa";
 import { GiReceiveMoney, GiCardboardBox,} from "react-icons/gi";
 import { VscGraph } from "react-icons/vsc";
 
@@ -39,6 +39,10 @@ function AdminLayout() {
 
           <Link to="/admin/promotions">
             <FaGift /> Promotions
+          </Link>
+
+          <Link to="/admin/claims">
+            <FaExclamationCircle /> Réclamations
           </Link>
 
           <Link to="/">

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import api from "../services/api";
 import "../css/home.css";
-
+import { useFavorite } from "../context/FavoriteContext";
 import Hero from "../components/Hero";
 import Features from "../components/Features";
 import Categories from "../components/Categories";
@@ -43,11 +43,12 @@ function Home() {
   const [localisation, setLocalisation] = useState("");
 
   const [favoriteIds, setFavoriteIds] = useState([]);
-
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-
   const firstLoad = useRef(true);
+  const {
+  fetchFavorites: refreshFavoriteContext,
+} = useFavorite();
 
   /* =========================================
      RÉCUPÉRATION DES PRODUITS
@@ -247,6 +248,8 @@ const fetchCategories = async () => {
 
         setFavoriteIds((prev) => [...prev, productId]);
       }
+
+      await refreshFavoriteContext();
 
     } catch (error) {
       console.error("Erreur favori :", error);

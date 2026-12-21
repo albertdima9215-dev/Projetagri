@@ -441,8 +441,8 @@ function Navbar() {
                                     ? "unread"
                                     : ""
                                 }`}
-                                onClick={(event) =>
-                                  handleNotificationClick(
+                      onClick={(event) =>
+                      handleNotificationClick(
                                     event,
                                     notification
                                   )

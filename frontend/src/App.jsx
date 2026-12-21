@@ -52,6 +52,7 @@ import DisputePolicy from "./pages/DisputePolicy";
 import AccountSecurity from "./pages/AccountSecurity";
 import Profile from "./pages/Profile";
 import ClaimsSeller from "./pages/ClaimsSeller";
+import AdminClaims from "./pages/AdminClaims";
 
 
 function App() {
@@ -362,8 +363,13 @@ function App() {
   element={<AdminPayments />}
 />
           <Route
-  path="/admin/promotions"
+  path="promotions"
   element={<AdminPromotions />}
+/>
+
+          <Route
+  path="claims"
+  element={<AdminClaims />}
 />
 
         </Route>
