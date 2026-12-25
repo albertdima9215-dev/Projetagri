@@ -84,9 +84,149 @@ function AdminClaims() {
     }
   };
 
-  const filteredClaims = claims.filter((claim) => {
+  // Vérifier si une réclamation est terminée
+const isClaimClosed = (claim) => {
+  return ["Résolue", "Rejetée"].includes(claim.statut);
+};
+
+// Déterminer la priorité d'une réclamation
+const getClaimPriorities = (claim) => {
+  if (["Résolue", "Rejetée"].includes(claim.statut)) {
+    return [
+      {
+        label: "Traitée",
+        className: "priority-closed",
+      },
+    ];
+  }
+
+  const priorities = [];
+
+  // Vérifier l'ancienneté
+  const dateCreation = new Date(claim.createdAt).getTime();
+
+  const heuresEcoulees =
+    (Date.now() - dateCreation) / (1000 * 60 * 60);
+
+  if (
+    Number.isFinite(heuresEcoulees) &&
+    heuresEcoulees >= 48
+  ) {
+    priorities.push({
+      label: "Prioritaire",
+      className: "priority-urgent",
+    });
+  }
+
+  // Vérifier si le vendeur a répondu
+  const vendeurARepondu = claim.messages?.some(
+    (item) => item.role === "vendeur"
+  );
+
+  if (!vendeurARepondu) {
+    priorities.push({
+      label: "Sans réponse vendeur",
+      className: "priority-no-response",
+    });
+  }
+
+  // Aucun problème particulier
+  if (priorities.length === 0) {
+    priorities.push({
+      label: "Suivi normal",
+      className: "priority-normal",
+    });
+  }
+
+  return priorities;
+};
+
+ // Filtrer puis classer les réclamations par priorité
+const filteredClaims = claims
+  .filter((claim) => {
     return filter === "Tous" || claim.statut === filter;
-  });
+  })
+  .sort((a, b) => {
+    const getRank = (claim) => {
+      const priorities = getClaimPriorities(claim);
+
+      if (
+        priorities.some(
+          (item) => item.className === "priority-urgent"
+        )
+      ) {
+        return 0;
+      }
+
+      if (
+        priorities.some(
+          (item) => item.className === "priority-no-response"
+        )
+      ) {
+        return 1;
+      }
+
+      if (
+        priorities.some(
+          (item) => item.className === "priority-normal"
+        )
+      ) {
+        return 2;
+      }
+
+      return 3;
+    };
+
+    const difference = getRank(a) - getRank(b);
+
+    if (difference !== 0) {
+      return difference;
+    }
+
+    // À priorité égale, afficher les plus anciennes d'abord
+    return (
+      new Date(a.createdAt).getTime() -
+      new Date(b.createdAt).getTime()
+    );
+  }); 
+
+  const claimStats = [
+  {
+    label: "En attente",
+    statut: "En attente",
+    color: "pending",
+  },
+  {
+    label: "En cours",
+    statut: "En cours",
+    color: "progress",
+  },
+  {
+    label: "Réponse du vendeur",
+    statut: "Réponse du vendeur",
+    color: "seller-response",
+  },
+  {
+    label: "En examen",
+    statut: "En examen par l'administration",
+    color: "admin-review",
+  },
+  {
+    label: "Résolues",
+    statut: "Résolue",
+    color: "resolved",
+  },
+  {
+    label: "Rejetées",
+    statut: "Rejetée",
+    color: "rejected",
+  },
+].map((item) => ({
+  ...item,
+  count: claims.filter(
+    (claim) => claim.statut === item.statut
+  ).length,
+}));
 
   const sendMessage = async (e) => {
     e.preventDefault();
@@ -191,6 +331,23 @@ function AdminClaims() {
         </button>
       </div>
 
+      <div className="claims-stats">
+        <div className="claims-stat-card total">
+          <span>Total des réclamations</span>
+          <strong>{claims.length}</strong>
+        </div>
+
+        {claimStats.map((stat) => (
+          <div
+            key={stat.statut}
+            className={`claims-stat-card ${stat.color}`}
+          >
+            <span>{stat.label}</span>
+            <strong>{stat.count}</strong>
+          </div>
+        ))}
+      </div>
+
       <div className="claims-filters">
         <label>Filtrer par statut :</label>
 
@@ -240,6 +397,17 @@ function AdminClaims() {
                 <span className="claim-motif">
                   {claim.motif}
                 </span>
+
+                <div className="claim-priorities">
+  {getClaimPriorities(claim).map((priority) => (
+    <span
+      key={priority.className}
+      className={`claim-priority ${priority.className}`}
+    >
+      {priority.label}
+    </span>
+  ))}
+</div>
 
                 <span
                   className={`claim-status ${getStatusClass(

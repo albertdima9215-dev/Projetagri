@@ -248,3 +248,120 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =====================================
+   STATISTIQUES ADMINISTRATION
+===================================== */
+
+.claims-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin: 25px 0;
+}
+
+.claims-stat-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #999;
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.claims-stat-card span {
+  font-size: 13px;
+  color: #555;
+}
+
+.claims-stat-card strong {
+  font-size: 27px;
+  color: #222;
+}
+
+.claims-stat-card.total {
+  border-left-color: #245c36;
+}
+
+.claims-stat-card.pending {
+  border-left-color: #e5a000;
+}
+
+.claims-stat-card.progress {
+  border-left-color: #2980b9;
+}
+
+.claims-stat-card.seller-response {
+  border-left-color: #8e44ad;
+}
+
+.claims-stat-card.admin-review {
+  border-left-color: #e67e22;
+}
+
+.claims-stat-card.resolved {
+  border-left-color: #27ae60;
+}
+
+.claims-stat-card.rejected {
+  border-left-color: #c0392b;
+}
+
+@media (max-width: 768px) {
+  .claims-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .claims-stat-card {
+    padding: 13px;
+  }
+
+  .claims-stat-card strong {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 360px) {
+  .claims-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.claim-priorities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 5px 0;
+}
+
+.claim-priority {
+  display: inline-block;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.priority-urgent {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.priority-no-response {
+  background: #fff1d6;
+  color: #946200;
+}
+
+.priority-closed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.priority-normal {
+  background: #e0efff;
+  color: #1756a9;
+}

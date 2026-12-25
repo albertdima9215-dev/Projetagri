@@ -12,6 +12,7 @@ import {
   FaCheckSquare,
   FaCreditCard,
   FaGift,
+  FaExclamationCircle,
 } from "react-icons/fa";
 
 import {
@@ -310,6 +311,10 @@ function AdminDashboard() {
 
         <Link to="/admin/promotions">
           <FaGift /> Promotions
+        </Link>
+
+        <Link to="/admin/claims">
+          <FaExclamationCircle /> Réclamations
         </Link>
 
       </div>
