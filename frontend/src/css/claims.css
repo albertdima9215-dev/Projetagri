@@ -365,3 +365,105 @@
   background: #e0efff;
   color: #1756a9;
 }
+
+
+/* =====================================
+   JOURNAL D'AUDIT DES RÉCLAMATIONS
+===================================== */
+
+.claim-audit-history {
+  margin: 25px 0;
+  padding: 20px;
+  background: #f8faf8;
+  border: 1px solid #dce5dc;
+  border-radius: 12px;
+}
+
+.claim-audit-history h3 {
+  margin: 0 0 18px;
+  color: #344b35;
+  font-size: 18px;
+}
+
+.claim-audit-empty {
+  color: #777;
+  font-size: 14px;
+}
+
+.claim-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.claim-audit-item {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e1e7e1;
+  border-left: 4px solid #758b48;
+  border-radius: 9px;
+}
+
+.claim-audit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.claim-audit-header strong {
+  color: #344b35;
+}
+
+.claim-audit-header small {
+  color: #777;
+  font-size: 12px;
+}
+
+.claim-audit-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.claim-audit-arrow {
+  color: #758b48;
+  font-weight: bold;
+}
+
+.claim-audit-decision {
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+}
+
+.claim-audit-decision strong {
+  font-size: 13px;
+  color: #555;
+}
+
+.claim-audit-decision p {
+  margin: 8px 0 0;
+  color: #333;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .claim-audit-history {
+    padding: 13px;
+  }
+
+  .claim-audit-item {
+    padding: 12px;
+  }
+
+  .claim-audit-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

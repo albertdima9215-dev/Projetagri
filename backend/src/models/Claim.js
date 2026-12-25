@@ -31,6 +31,35 @@ const claimMessageSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const decisionHistorySchema = new mongoose.Schema(
+  {
+    administrateur: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    ancienStatut: {
+      type: String,
+      required: true,
+    },
+    nouveauStatut: {
+      type: String,
+      required: true,
+    },
+    decision: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 3000,
+    },
+    date: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: true }
+);
+
 // Modèle principal des réclamations
 const claimSchema = new mongoose.Schema(
   {
@@ -94,6 +123,11 @@ const claimSchema = new mongoose.Schema(
     dateResolution: {
       type: Date,
       default: null,
+    },
+
+    decisionHistory: {
+      type: [decisionHistorySchema],
+      default: [],
     },
   },
   {

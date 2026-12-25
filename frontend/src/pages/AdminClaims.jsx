@@ -57,6 +57,14 @@ function AdminClaims() {
     return new Date(date).toLocaleString("fr-FR");
   };
 
+  const getAdminName = (item) => {
+    return (
+      item.administrateur?.nom ||
+      item.administrateur?.email ||
+      "Administrateur inconnu"
+    );
+  };
+
   const getProductName = (claim) => {
     return (
       claim.commande?.produit?.nom ||
@@ -514,12 +522,62 @@ const filteredClaims = claims
                   ))}
                 </div>
 
-                {selectedClaim.decisionAdmin && (
-                  <div className="claim-admin-decision">
-                    <h3>Décision de l'administration</h3>
-                    <p>{selectedClaim.decisionAdmin}</p>
-                  </div>
-                )}
+                
+{selectedClaim.decisionAdmin && (
+  <div className="claim-admin-decision">
+    <h3>Dernière décision administrative</h3>
+    <p>{selectedClaim.decisionAdmin}</p>
+  </div>
+)}
+
+<div className="claim-audit-history">
+  <h3>Journal d'audit des décisions</h3>
+
+  {!selectedClaim.decisionHistory ||
+  selectedClaim.decisionHistory.length === 0 ? (
+    <p className="claim-audit-empty">
+      Aucune décision administrative enregistrée dans l'historique.
+    </p>
+  ) : (
+    <div className="claim-audit-list">
+      {[...selectedClaim.decisionHistory]
+        .reverse()
+        .map((item, index) => (
+          <div
+            key={item._id || index}
+            className="claim-audit-item"
+          >
+            <div className="claim-audit-header">
+              <strong>{getAdminName(item)}</strong>
+              <small>{formatDate(item.date)}</small>
+            </div>
+
+            <div className="claim-audit-status">
+              <span className={`claim-status ${getStatusClass(
+                item.ancienStatut
+              )}`}>
+                {item.ancienStatut}
+              </span>
+
+              <span className="claim-audit-arrow">→</span>
+
+              <span className={`claim-status ${getStatusClass(
+                item.nouveauStatut
+              )}`}>
+                {item.nouveauStatut}
+              </span>
+            </div>
+
+            <div className="claim-audit-decision">
+              <strong>Motif de la décision :</strong>
+              <p>{item.decision}</p>
+            </div>
+          </div>
+        ))}
+    </div>
+  )}
+</div>
+
 
                 {!["Résolue", "Rejetée"].includes(
                   selectedClaim.statut

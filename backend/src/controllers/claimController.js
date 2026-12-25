@@ -360,6 +360,7 @@ const getAdminClaims = async (req, res) => {
       .populate("commande")
       .populate("acheteur", "nom telephone email")
       .populate("vendeur", "nom telephone email")
+      .populate("decisionHistory.administrateur", "nom email")
       .sort({ createdAt: -1 });
 
     return res.status(200).json(reclamations);
@@ -421,6 +422,19 @@ const adminUpdateClaim = async (req, res) => {
       });
     }
 
+    // Conserver l'ancien statut avant modification
+    const ancienStatut = reclamation.statut;
+
+    // Enregistrer la décision dans le journal d'audit
+    reclamation.decisionHistory.push({
+      administrateur: req.user._id,
+      ancienStatut,
+      nouveauStatut: statut,
+      decision: decisionAdmin.trim(),
+      date: new Date(),
+    });
+
+    // Mise à jour des informations actuelles
     reclamation.statut = statut;
     reclamation.decisionAdmin = decisionAdmin.trim();
 
@@ -428,6 +442,7 @@ const adminUpdateClaim = async (req, res) => {
       reclamation.dateResolution = new Date();
     }
 
+    // Conserver le message administratif dans la conversation
     reclamation.messages.push({
       expediteur: req.user._id,
       role: "admin",
@@ -465,6 +480,7 @@ const adminUpdateClaim = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   createClaim,
