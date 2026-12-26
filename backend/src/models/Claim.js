@@ -135,6 +135,88 @@ const claimSchema = new mongoose.Schema(
   }
 );
 
+
+// Protection du journal d'audit
+claimSchema.pre("save", async function () {
+  // Un nouveau document n'a pas encore d'historique à protéger
+  if (this.isNew) return;
+
+  // Vérifier uniquement si le journal a été modifié
+  if (!this.isModified("decisionHistory")) return;
+
+  const documentOriginal = await this.constructor
+    .findById(this._id)
+    .select("decisionHistory")
+    .lean();
+
+  if (!documentOriginal) {
+    throw new Error("Réclamation introuvable.");
+  }
+
+  const ancienHistorique = documentOriginal.decisionHistory || [];
+  const nouvelHistorique = this.decisionHistory || [];
+
+  // Impossible de supprimer une ancienne entrée
+  if (nouvelHistorique.length < ancienHistorique.length) {
+    throw new Error(
+      "Le journal d'audit ne peut pas être supprimé ou réduit."
+    );
+  }
+
+  // Vérifier que toutes les anciennes entrées restent identiques
+  for (let i = 0; i < ancienHistorique.length; i++) {
+    const ancienne = ancienHistorique[i].toObject
+      ? ancienHistorique[i].toObject()
+      : ancienHistorique[i];
+
+    const nouvelle = nouvelHistorique[i].toObject
+      ? nouvelHistorique[i].toObject()
+      : nouvelHistorique[i];
+
+    const champs = [
+      "_id",
+      "administrateur",
+      "ancienStatut",
+      "nouveauStatut",
+      "decision",
+      "date",
+    ];
+
+    for (const champ of champs) {
+      const valeurAncienne = String(ancienne[champ] ?? "");
+      const valeurNouvelle = String(nouvelle[champ] ?? "");
+
+      if (valeurAncienne !== valeurNouvelle) {
+        throw new Error(
+          "Une décision administrative déjà enregistrée ne peut pas être modifiée."
+        );
+      }
+    }
+  }
+});
+
+// Bloquer les modifications et suppressions directes
+const operationsInterdites = [
+  "updateOne",
+  "updateMany",
+  "findOneAndUpdate",
+  "replaceOne",
+  "deleteOne",
+  "deleteMany",
+  "findOneAndDelete",
+];
+
+operationsInterdites.forEach((operation) => {
+  claimSchema.pre(operation, function (next) {
+    next(
+      new Error(
+        "Modification directe interdite. Utilisez les opérations contrôlées."
+      )
+    );
+  });
+});
+
+
 // Index pour accélérer les recherches
 claimSchema.index({ acheteur: 1, createdAt: -1 });
 claimSchema.index({ vendeur: 1, createdAt: -1 });
