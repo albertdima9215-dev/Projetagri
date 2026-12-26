@@ -1,5 +1,8 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import api from "../services/api";
+
 import {
   FaUserEdit,
   FaShoppingBag,
@@ -13,13 +16,41 @@ import {
 import "../css/profile.css";
 
 function Profile() {
-  let user = {};
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user")) || {};
+    } catch (error) {
+      console.error("Erreur de lecture du profil :", error);
+      return {};
+    }
+  });
 
-  try {
-    user = JSON.parse(localStorage.getItem("user")) || {};
-  } catch (error) {
-    console.error("Erreur de lecture du profil :", error);
-  }
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        const res = await api.get("/users/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        setUser(res.data);
+
+        // Actualiser les informations locales
+        localStorage.setItem("user", JSON.stringify(res.data));
+
+      } catch (error) {
+        console.error(
+          "Erreur actualisation profil :",
+          error.response?.data || error
+        );
+      }
+    };
+
+    fetchProfile();
+  }, []);
 
   const nomComplet = [
     user.prenom,
@@ -79,14 +110,19 @@ function Profile() {
 
         <div className="profile-heading">
           <h1>Mon profil</h1>
-          <p>Bienvenue dans votre espace personnel AgriConnect.</p>
+          <p>
+            Bienvenue dans votre espace personnel AgriConnect.
+          </p>
         </div>
 
         <div className="profile-user-card">
 
           <div className="profile-avatar">
             {user.photo ? (
-              <img src={user.photo} alt="Photo de profil" />
+              <img
+                src={user.photo}
+                alt="Photo de profil"
+              />
             ) : (
               <span>{initiale}</span>
             )}
