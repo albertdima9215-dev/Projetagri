@@ -201,23 +201,32 @@ const getMyClaims = async (req, res) => {
 // 3. RÉCLAMATIONS DU VENDEUR
 // ==================================================
 
+
 const getSellerClaims = async (req, res) => {
   try {
     const reclamations = await Claim.find({
       vendeur: req.user._id,
     })
-      .populate("commande")
+      .populate({
+        path: "commande",
+        populate: {
+          path: "produit",
+        },
+      })
       .populate("acheteur", "nom telephone")
       .sort({ createdAt: -1 });
 
     return res.status(200).json(reclamations);
 
   } catch (error) {
+    console.error("Erreur réclamations vendeur :", error);
+
     return res.status(500).json({
       message: error.message,
     });
   }
 };
+
 
 // ==================================================
 // 4. AJOUTER UN MESSAGE À UNE RÉCLAMATION
