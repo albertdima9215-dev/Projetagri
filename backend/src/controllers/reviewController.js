@@ -40,7 +40,7 @@ const createReview = async (req, res) => {
       commentaire,
     });
 
-    /*const order = await Order.findOne({
+    const order = await Order.findOne({
       _id: commande,
       acheteur: req.user._id,
     });
@@ -52,7 +52,7 @@ const createReview = async (req, res) => {
 }
 
     order.avisLaisse = true;
-    await order.save();*/
+    await order.save();
 
     await Order.findByIdAndUpdate(
       commande,
